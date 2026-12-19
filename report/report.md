@@ -285,9 +285,9 @@ On SQuAD 2.0, which the system was never tuned on, TF-IDF + cosine reached Recal
 
 The Streamlit app (`app.py`) loads the saved chunks, embeddings, TF-IDF vectorizer and K-means model once and caches them. A student types a question in a chat box and receives a short answer with numbered citations; each answer lists its sources (document, section and page) and has an expandable view of the retrieved passages with their similarity scores. A sidebar switches the retrieval method (TF-IDF, dense K-NN or K-means filtered) and top-k, which is used to demonstrate the comparison. Students can also upload their own PDF, PPTX, DOCX or TXT files, which are cleaned, chunked and indexed in memory for that session. Live answers come from a hosted open model through Groq's free API, because the free hosting has no GPU; if no API key is set, the app shows the retrieved passages only.
 
-*Pending: figure 'The Ask screen with a cited answer'.*
+![The Ask screen with a cited answer](../images/app_ask.png){width=85%}
 
-*Pending: figure 'Retrieved passages and method selection'.*
+![Retrieved passages and method selection](../images/app_sources.png){width=85%}
 
 Deployed application: https://rag-study-assistant-ail301.streamlit.app
 
