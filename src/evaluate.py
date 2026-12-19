@@ -85,10 +85,42 @@ def rouge_l(predictions, references) -> list[float]:
     return [sc.score(ref or "", pred or "")["rougeL"].fmeasure for pred, ref in zip(predictions, references)]
 
 
-def bert_score_f1(predictions, references, lang: str = "en") -> list[float]:
-    from bert_score import score  # heavy; run on Colab
-    _, _, f1 = score(list(predictions), list(references), lang=lang, verbose=False)
-    return f1.tolist()
+def bert_score_f1(predictions, references, model_name: str = "roberta-large", layer: int = 17,
+                  batch_size: int = 16) -> list[float]:
+    """BERTScore F1 (Zhang et al., 2020): greedy cosine matching of contextual token
+    embeddings from layer 17 of roberta-large (the library's default for English),
+    without idf weighting or baseline rescaling. Implemented directly with
+    transformers because the bert-score package breaks on transformers 5."""
+    import torch
+    from transformers import AutoModel, AutoTokenizer
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    tok = AutoTokenizer.from_pretrained(model_name)
+    model = AutoModel.from_pretrained(model_name).to(device).eval()
+
+    def embed(texts):
+        out = []
+        for i in range(0, len(texts), batch_size):
+            enc = tok([t or "" for t in texts[i:i + batch_size]], padding=True, truncation=True,
+                      max_length=510, return_tensors="pt", return_special_tokens_mask=True)
+            special = enc.pop("special_tokens_mask").bool()
+            enc = enc.to(device)
+            with torch.no_grad():
+                h = model(**enc, output_hidden_states=True).hidden_states[layer]
+            h = torch.nn.functional.normalize(h, dim=-1).cpu()
+            keep = enc["attention_mask"].cpu().bool() & ~special
+            out += [h[j][keep[j]] for j in range(h.shape[0])]
+        return out
+
+    P_, R_ = embed(list(predictions)), embed(list(references))
+    scores = []
+    for p, r in zip(P_, R_):
+        if len(p) == 0 or len(r) == 0:
+            scores.append(0.0)
+            continue
+        sim = p @ r.T
+        prec, rec = sim.max(dim=1).values.mean().item(), sim.max(dim=0).values.mean().item()
+        scores.append(2 * prec * rec / (prec + rec) if prec + rec > 0 else 0.0)
+    return scores
 
 
 # --------------------------------------------------------------------------
