@@ -134,3 +134,28 @@ def cv_grid_search(questions: pd.DataFrame, settings: list[dict],
     grid_rows = [{**s, **{k: v for k, v in score_fn(s, questions).items() if isinstance(v, (int, float))}}
                  for s in settings]
     return pd.DataFrame(grid_rows).sort_values(objective, ascending=False), pd.DataFrame(folds)
+
+
+# --------------------------------------------------------------------------
+# Automatic faithfulness / correctness judge (LLM-as-a-judge, RAGAs-style)
+# --------------------------------------------------------------------------
+JUDGE_SYSTEM = (
+    "You are a strict grader of answers produced by a question-answering system. "
+    "Return only JSON with two keys: \"faithful\" (1 if EVERY claim in the answer is supported by the "
+    "passages, else 0) and \"correctness\" (integer 1-5: how well the answer matches the reference answer; "
+    "5 = fully correct, 1 = wrong or unrelated)."
+)
+
+
+def judge_answer(llm, question: str, passages: str, answer: str, reference: str) -> dict:
+    import json as _json
+    import re as _re
+    user = (f"Question:\n{question}\n\nPassages:\n{passages[:6000]}\n\nAnswer to grade:\n{answer}\n\n"
+            f"Reference answer:\n{reference}\n\nJSON:")
+    raw = llm.generate(JUDGE_SYSTEM, user, max_tokens=60, temperature=0.0)
+    m = _re.search(r"\{.*?\}", raw or "", _re.DOTALL)
+    try:
+        d = _json.loads(m.group(0))
+        return {"faithful": int(d["faithful"]), "correctness": int(d["correctness"]), "judge_raw": raw}
+    except Exception:
+        return {"faithful": None, "correctness": None, "judge_raw": raw}

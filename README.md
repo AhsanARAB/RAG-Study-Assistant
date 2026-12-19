@@ -14,7 +14,7 @@ Students revise from hundreds of pages of notes and books, and keyword search (C
 1. Turn at least 10 course documents (500+ pages) into at least 1,000 cleaned chunks with metadata.
 2. Build an evaluation set of 150 questions (about 20 unanswerable) and use a 2,000-question SQuAD 2.0 subset as an external check.
 3. Compare three retrieval methods (TF-IDF baseline, dense K-nearest-neighbour search, K-means topic-filtered search) with cross-validation; targets Recall@5 ≥ 0.85, MRR ≥ 0.70 on held-out questions.
-4. Generate cited answers with faithfulness ≥ 85% on a manual review of 50 answers, with a "not found" response.
+4. Generate cited answers with faithfulness ≥ 85% on 50 reviewed answers, with a "not found" response.
 5. A Streamlit demo that answers in under 10 seconds on average.
 
 ## Data
@@ -41,7 +41,7 @@ question ─► retriever ─► top-k chunks ─► similarity threshold ("not 
 * **Models:** K-nearest-neighbour search (FAISS, cosine), K-means (k chosen with elbow and silhouette).
 * **Tuning:** chunk size (200/300/500), embedding model, clusters and probes, top-k (3/5/8), "not found" threshold; grid search with 5-fold cross-validation on 120 development questions; 30 test questions used once.
 * **Generation:** Qwen3-8B in 4-bit, non-thinking mode, answers only from the retrieved passages with numbered citations; closed-book baseline (same model, no passages). The live app uses a hosted model through Groq's free API.
-* **Metrics:** Recall@1/3/5, MRR; ROUGE-L, BERTScore; "not found" precision/recall/F1 and confusion matrix; manual faithfulness and correctness review; response time.
+* **Metrics:** Recall@1/3/5, MRR; ROUGE-L, BERTScore; "not found" precision/recall/F1 and confusion matrix; faithfulness and correctness of 50 answers scored by an LLM judge (RAGAs-style); response time.
 
 ## Results
 
