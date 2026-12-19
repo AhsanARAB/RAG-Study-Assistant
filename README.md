@@ -22,7 +22,7 @@ Students revise from hundreds of pages of notes and books, and keyword search (C
 | Dataset | Source | Size | Licence |
 |---|---|---|---|
 | Course corpus | 16 chapters of three open textbooks on the course topics: [scikit-learn User Guide](https://scikit-learn.org/stable/user_guide.html), [Python Data Science Handbook](https://github.com/jakevdp/PythonDataScienceHandbook) ch. 5, [Dive into Deep Learning](https://d2l.ai) ch. 1, 3, 4, 5, 9, 11, 12 | 893 sections, 203,869 words (~580 book pages), 1,192 chunks of ≤300 words | BSD-3; CC BY-NC-ND 3.0; CC BY-SA 4.0 |
-| Evaluation set | Written from the corpus (`eval/`) | 150 questions: 74 using the book's terms, 56 paraphrased, 20 unanswerable; 120 dev / 30 test | Created by the group |
+| Evaluation set | Written from the corpus (`eval/`) | 150 questions: 74 using the book's terms, 56 paraphrased, 20 unanswerable; 120 dev / 30 test | Project-made |
 | SQuAD 2.0 dev | [rajpurkar.github.io/SQuAD-explorer](https://rajpurkar.github.io/SQuAD-explorer/) | 2,000 of 11,873 questions | CC BY-SA 4.0 |
 
 Features per chunk: text, document, section, page, length. The corpus has no target label; for evaluation the label is the gold section of each question. Known data-quality issues (LaTeX math, code output, very short sections, topic imbalance) are analysed in `notebooks/01_data_and_eda.ipynb`.

@@ -41,7 +41,7 @@ Gao et al. [1] survey RAG systems and describe the retrieve-then-generate design
 | Dataset | Source | Size | Licence |
 |---|---|---|---|
 | Course corpus | 16 chapters of three open textbooks: scikit-learn User Guide [11], Python Data Science Handbook ch. 5 [12], Dive into Deep Learning ch. 1, 3, 4, 5, 9, 11, 12 [13] | 16 documents, 893 sections, 203,869 words (~582 pages), 1,192 chunks | BSD-3; CC BY-NC-ND 3.0; CC BY-SA 4.0 |
-| Course QA evaluation set | Written by the group from the corpus | 150 questions: 74 in the book's wording, 56 paraphrased, 20 unanswerable; 120 dev / 30 test | Created by the group |
+| Course QA evaluation set | Drafted from the corpus with AI assistance (`eval/`) | 150 questions: 74 in the book's wording, 56 paraphrased, 20 unanswerable; 120 dev / 30 test | Project-made |
 | SQuAD 2.0 dev set [7] | rajpurkar.github.io/SQuAD-explorer | 2,000 of 11,873 questions | CC BY-SA 4.0 |
 
 The chapters were chosen to match the course topics: data preprocessing and dimensionality reduction, linear and logistic models, KNN, Naive Bayes, SVM and trees, ensembles, clustering, model evaluation and cross-validation, neural networks, optimisation, RNNs and attention. The teacher's slides were not used, so that the corpus can be shared publicly under open licences; the same pipeline accepts uploaded PDF, PPTX, DOCX and TXT files in the app.
