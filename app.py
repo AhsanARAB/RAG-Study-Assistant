@@ -159,8 +159,8 @@ with tab_ask:
             else:
                 cites = "\n".join(f"- [{i}] {P.cite_label(s)}" for i, s in enumerate(r["sources"], 1))
                 md = f"{r['answer']}\n\n**Sources**\n{cites}"
-            md += f"\n\n<sub>{METHODS[r['method']]} · retrieval {r['retrieval_s']:.2f}s · " \
-                  f"answer {r['generation_s']:.1f}s</sub>"
+            md += f"\n\n_{METHODS[r['method']]} · retrieval {r['retrieval_s']:.2f}s · " \
+                  f"answer {r['generation_s']:.1f}s_"
             st.session_state.history.append({"q": q, "md": md, "sources": [] if r["not_found"] else r["sources"]})
             st.rerun()
 
