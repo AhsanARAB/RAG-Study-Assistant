@@ -3,7 +3,7 @@
 **Question answering over machine-learning course material using sentence embeddings, semantic search and a large language model.**
 AIL-301 Machine Learning Lab · BS(CS)-6A · Fall 2026 · Group: Muhammad Husnain Bin Saeed (leader), Abdul Wasay Rais, Muhammad Ahsan
 
-Deployed app: _URL added after deployment_
+Deployed app: https://rag-study-assistant-ail301.streamlit.app
 
 ## Problem
 

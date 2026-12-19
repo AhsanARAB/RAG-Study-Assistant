@@ -289,7 +289,7 @@ The Streamlit app (`app.py`) loads the saved chunks, embeddings, TF-IDF vectoriz
 
 *Pending: figure 'Retrieved passages and method selection'.*
 
-Deployed application: *Pending: add the URL to report/app_url.txt.*
+Deployed application: https://rag-study-assistant-ail301.streamlit.app
 
 # 12. Ethical Considerations
 
