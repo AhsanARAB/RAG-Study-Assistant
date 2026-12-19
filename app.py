@@ -28,13 +28,19 @@ def load_pipeline() -> RAGPipeline:
     return RAGPipeline(P.MODELS, P.cite_label, P.DOMAIN_RULES)
 
 
+def secret(name: str):
+    try:
+        return st.secrets.get(name) or os.environ.get(name)
+    except Exception:  # no secrets file (e.g. local run)
+        return os.environ.get(name)
+
+
 @st.cache_resource(show_spinner=False)
 def load_llm():
-    key = st.secrets.get("GROQ_API_KEY", None) if hasattr(st, "secrets") else None
-    key = key or os.environ.get("GROQ_API_KEY")
+    key = secret("GROQ_API_KEY")
     if not key:
         return None, "No GROQ_API_KEY set: showing retrieved passages only."
-    model = st.secrets.get("GROQ_MODEL", None) or os.environ.get("GROQ_MODEL")
+    model = secret("GROQ_MODEL")
     try:
         return GroqClient(api_key=key, model=model), ""
     except Exception as e:  # pragma: no cover
@@ -167,7 +173,7 @@ with tab_topics:
         st.subheader("Topic clusters of the course material (K-means on sentence embeddings)")
         fig = px.scatter(tm, x="x", y="y", color="topic", hover_data=["document"], opacity=0.7, height=600)
         fig.update_layout(legend_title_text="Cluster (top terms)", xaxis_title="PCA 1", yaxis_title="PCA 2")
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         st.dataframe(tm.groupby("topic").size().rename("chunks").sort_values(ascending=False))
     else:
         st.info("Topic map not built yet.")
@@ -176,7 +182,7 @@ with tab_about:
     st.subheader("Built-in course material")
     st.write("Open-licensed machine-learning textbooks on the course topics, split into "
              f"{len(base.chunks):,} chunks.")
-    st.dataframe(corpus_summary(), use_container_width=True, hide_index=True)
+    st.dataframe(corpus_summary(), width="stretch", hide_index=True)
     st.caption("Sources: scikit-learn User Guide (BSD-3), Python Data Science Handbook by Jake VanderPlas "
                "(text CC BY-NC-ND 3.0), Dive into Deep Learning by Zhang, Lipton, Li and Smola (CC BY-SA 4.0). "
                "Passages are shown for study purposes with attribution.")
