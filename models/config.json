@@ -1,0 +1,14 @@
+{
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "chunk_size": 500,
+  "top_k": 5,
+  "default_method": "dense",
+  "n_clusters": 8,
+  "n_probe": 3,
+  "thresholds": {
+    "tfidf": 0.1733,
+    "dense": 0.6864,
+    "kmeans": 0.7167
+  },
+  "built": "2026-12-19 19:28"
+}
