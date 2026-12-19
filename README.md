@@ -45,7 +45,34 @@ question ─► retriever ─► top-k chunks ─► similarity threshold ("not 
 
 ## Results
 
-Filled in from `results/` after the Colab runs (no numbers are reported before they are measured).
+Measured on Google Colab (T4 GPU). Full tables and charts: `results/`, `images/` and the report (`report/`).
+
+**Retrieval, 26 answerable held-out test questions** (chosen settings: 500-word chunks, BGE-small, top-k 5)
+
+| Method | Recall@1 | Recall@3 | Recall@5 | MRR |
+|---|---|---|---|---|
+| TF-IDF + cosine (baseline) | 0.462 | 0.577 | 0.654 | 0.549 |
+| Dense K-NN (BGE + FAISS) | 0.462 | 0.654 | **0.769** | **0.572** |
+| K-means filtered (8 clusters, 3 probed) | 0.423 | 0.615 | 0.731 | 0.541 |
+
+Cross-validation on the 120 development questions chose dense retrieval in all 5 folds (held-out Recall@5 0.84 on average). Dense retrieval reaches 0.867 on questions in the book's wording but 0.636 on paraphrased ones, the same as TF-IDF.
+
+**Answers (Qwen3-8B, 4-bit), 30 test questions**
+
+| Measure | Result | Target |
+|---|---|---|
+| Faithfulness, 50 answers (LLM judge) | 94% | ≥ 85% |
+| Correctness, 50 answers (LLM judge, 1–5) | 4.80 | |
+| ROUGE-L / BERTScore F1, RAG | 0.257 / 0.840 | |
+| ROUGE-L / BERTScore F1, closed-book | 0.160 / 0.861 | |
+| "Not found" F1 (threshold + model) | 0.889 | |
+| Average response time | 8.3 s | < 10 s |
+
+The judge was the same model that wrote the answers, so the faithfulness score may be optimistic.
+
+**SQuAD 2.0 external check (2,000 questions, never used for tuning):** Recall@5 0.922 (TF-IDF), 0.892 (dense), 0.865 (K-means); "not found" F1 0.52 to 0.64, because SQuAD's unanswerable questions are written to resemble their paragraph.
+
+Targets not met: Recall@5 0.769 (target 0.85) and MRR 0.572 (target 0.70) on the course test set, and dense retrieval did not beat TF-IDF by 10 points on paraphrased questions.
 
 ## Repository
 

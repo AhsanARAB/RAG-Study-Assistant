@@ -247,9 +247,16 @@ RAG answers scored ROUGE-L 0.257 and BERTScore F1 0.840, against 0.160 and 0.861
 
 ## 10.4 External check on SQuAD 2.0
 
-*Pending: external check on 2,000 SQuAD 2.0 questions, from notebook 04.*
+**Table: External check on 2,000 SQuAD 2.0 questions**
+
+| method | recall@1 | recall@3 | recall@5 | mrr | n | not_found_f1 | not_found_precision | not_found_recall |
+|---|---|---|---|---|---|---|---|---|
+| TF-IDF + cosine | 0.751 | 0.891 | 0.922 | 0.826 | 936 | 0.523 | 0.581 | 0.475 |
+| Dense K-NN (FAISS) | 0.686 | 0.841 | 0.892 | 0.775 | 936 | 0.528 | 0.653 | 0.443 |
+| K-means filtered | 0.665 | 0.814 | 0.865 | 0.750 | 936 | 0.636 | 0.642 | 0.630 |
 
 
+On SQuAD 2.0, which the system was never tuned on, TF-IDF + cosine reached Recall@5 0.922 and 'not found' F1 0.523; Dense K-NN (FAISS) reached Recall@5 0.892 and 'not found' F1 0.528; K-means filtered reached Recall@5 0.865 and 'not found' F1 0.636. The thresholds were tuned on course questions, so 'not found' results on SQuAD show how well they transfer to another domain.
 
 ## 10.5 Results against the proposal targets
 

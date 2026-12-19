@@ -157,7 +157,7 @@ def summaries():
     sq = csv("squad_external_check")
     s["summary_squad"] = "" if sq is None else (
         "On SQuAD 2.0, which the system was never tuned on, " + "; ".join(
-            f"{METHOD[r.method]} reached Recall@5 {r['recall@5']:.3f} and 'not found' F1 {r.not_found_f1:.3f}" for r in sq.itertuples()) +
+            f"{METHOD[r.method]} reached Recall@5 {r['recall@5']:.3f} and 'not found' F1 {r.not_found_f1:.3f}" for _, r in sq.iterrows()) +
         ". The thresholds were tuned on course questions, so 'not found' results on SQuAD show how well they transfer to another domain.")
 
     if rows:
