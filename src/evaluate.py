@@ -1,0 +1,136 @@
+"""Evaluation helpers shared by both projects.
+
+Retrieval : Recall@k and Mean Reciprocal Rank (MRR)
+"Not found": precision / recall / F1, where the positive class is
+             "this question cannot be answered from the material"
+Answers   : ROUGE-L and BERTScore against the reference answer
+Tuning    : grid search with stratified K-fold cross-validation
+"""
+from __future__ import annotations
+
+import itertools
+from typing import Callable
+
+import numpy as np
+import pandas as pd
+from sklearn.metrics import confusion_matrix, precision_recall_fscore_support
+from sklearn.model_selection import StratifiedKFold
+
+
+# --------------------------------------------------------------------------
+# Retrieval
+# --------------------------------------------------------------------------
+def _hit_ranks(results, gold, chunk_keys):
+    """Rank (1-based) of the first retrieved chunk whose key is in the gold set, else None."""
+    ranks = []
+    for res, g in zip(results, gold):
+        g = g if isinstance(g, (set, frozenset, list, tuple)) else {g}
+        g = set(g)
+        rank = None
+        for pos, (idx, _score) in enumerate(res, start=1):
+            if chunk_keys[idx] in g:
+                rank = pos
+                break
+        ranks.append(rank)
+    return ranks
+
+
+def retrieval_metrics(results, gold, chunk_keys, ks=(1, 3, 5)) -> dict:
+    """results: list (one per question) of [(chunk_index, score), ...] ranked lists.
+    gold: the correct key (or set of keys) per question.
+    chunk_keys: array mapping chunk_index -> key (e.g. answer id or "doc|page")."""
+    ranks = _hit_ranks(results, gold, chunk_keys)
+    out = {f"recall@{k}": float(np.mean([r is not None and r <= k for r in ranks])) for k in ks}
+    out["mrr"] = float(np.mean([1.0 / r if r else 0.0 for r in ranks]))
+    out["n"] = len(ranks)
+    return out
+
+
+def per_question_ranks(results, gold, chunk_keys):
+    return _hit_ranks(results, gold, chunk_keys)
+
+
+# --------------------------------------------------------------------------
+# "Not found" decisions
+# --------------------------------------------------------------------------
+def not_found_metrics(top_scores, is_unanswerable, threshold: float) -> dict:
+    """Predict "not found" when the best retrieval score is below `threshold`."""
+    y_true = np.asarray(is_unanswerable, dtype=bool)
+    y_pred = np.asarray(top_scores) < threshold
+    p, r, f, _ = precision_recall_fscore_support(y_true, y_pred, average="binary", zero_division=0)
+    cm = confusion_matrix(y_true, y_pred, labels=[False, True])
+    return {"threshold": float(threshold), "precision": float(p), "recall": float(r), "f1": float(f),
+            "accuracy": float((y_true == y_pred).mean()), "confusion_matrix": cm.tolist()}
+
+
+def best_threshold(top_scores, is_unanswerable, grid=None) -> dict:
+    """Threshold with the highest "not found" F1 (ties -> lower threshold)."""
+    scores = np.asarray(top_scores)
+    if grid is None:
+        grid = np.unique(np.round(np.quantile(scores, np.linspace(0.01, 0.99, 99)), 4))
+    best = None
+    for t in grid:
+        m = not_found_metrics(scores, is_unanswerable, t)
+        if best is None or m["f1"] > best["f1"]:
+            best = m
+    return best
+
+
+# --------------------------------------------------------------------------
+# Answer quality
+# --------------------------------------------------------------------------
+def rouge_l(predictions, references) -> list[float]:
+    from rouge_score import rouge_scorer
+    sc = rouge_scorer.RougeScorer(["rougeL"], use_stemmer=True)
+    return [sc.score(ref or "", pred or "")["rougeL"].fmeasure for pred, ref in zip(predictions, references)]
+
+
+def bert_score_f1(predictions, references, lang: str = "en") -> list[float]:
+    from bert_score import score  # heavy; run on Colab
+    _, _, f1 = score(list(predictions), list(references), lang=lang, verbose=False)
+    return f1.tolist()
+
+
+# --------------------------------------------------------------------------
+# Grid search with cross-validation
+# --------------------------------------------------------------------------
+def expand_grid(grid: dict) -> list[dict]:
+    keys = list(grid)
+    return [dict(zip(keys, vals)) for vals in itertools.product(*(grid[k] for k in keys))]
+
+
+def cv_grid_search(questions: pd.DataFrame, settings: list[dict],
+                   score_fn: Callable[[dict, pd.DataFrame], dict], objective: str,
+                   stratify_col: str, n_splits: int = 5, random_state: int = 42):
+    """Cross-validated choice of settings.
+
+    Nothing is trained on the questions, so each fold works like this: every
+    setting is scored on the 4 training folds, the best one (by `objective`)
+    is chosen, and that choice is scored on the held-out fold. This shows how
+    well the *selection procedure* generalises, and the test set stays unused.
+
+    Returns (grid_table, fold_table): the mean score of every setting over the
+    whole development set, and the per-fold choice and held-out score.
+    """
+    skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
+    cache = {}
+
+    def run(i, part_idx, part):
+        key = (i, tuple(part_idx))
+        if key not in cache:
+            cache[key] = score_fn(settings[i], part)
+        return cache[key]
+
+    folds = []
+    y = questions[stratify_col].values
+    for f, (tr, te) in enumerate(skf.split(questions, y), start=1):
+        train, held = questions.iloc[tr], questions.iloc[te]
+        scored = [(run(i, tr, train)[objective], i) for i in range(len(settings))]
+        best_score, best_i = max(scored)
+        held_score = run(best_i, te, held)
+        folds.append({"fold": f, **{f"chosen_{k}": v for k, v in settings[best_i].items()},
+                      f"train_{objective}": best_score,
+                      **{f"heldout_{k}": v for k, v in held_score.items() if isinstance(v, (int, float))}})
+    grid_rows = [{**s, **{k: v for k, v in score_fn(s, questions).items() if isinstance(v, (int, float))}}
+                 for s in settings]
+    return pd.DataFrame(grid_rows).sort_values(objective, ascending=False), pd.DataFrame(folds)

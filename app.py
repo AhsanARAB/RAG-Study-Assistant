@@ -1,0 +1,183 @@
+"""RAG Study Assistant - Streamlit app.
+
+Ask questions about machine-learning course material and get answers that cite
+the document, section and page they come from.
+Run locally:  streamlit run app.py
+"""
+from __future__ import annotations
+
+import os
+import tempfile
+from pathlib import Path
+
+import pandas as pd
+import streamlit as st
+
+from src import project as P
+from src.generate import NOT_FOUND, GroqClient
+from src.loaders import READERS, load_document
+from src.pipeline import METHODS, RAGPipeline
+
+st.set_page_config(page_title="RAG Study Assistant", page_icon="📚", layout="wide")
+MAX_CHARS = 500
+
+
+# ---------------------------------------------------------------- resources
+@st.cache_resource(show_spinner="Loading the course index...")
+def load_pipeline() -> RAGPipeline:
+    return RAGPipeline(P.MODELS, P.cite_label, P.DOMAIN_RULES)
+
+
+@st.cache_resource(show_spinner=False)
+def load_llm():
+    key = st.secrets.get("GROQ_API_KEY", None) if hasattr(st, "secrets") else None
+    key = key or os.environ.get("GROQ_API_KEY")
+    if not key:
+        return None, "No GROQ_API_KEY set: showing retrieved passages only."
+    model = st.secrets.get("GROQ_MODEL", None) or os.environ.get("GROQ_MODEL")
+    try:
+        return GroqClient(api_key=key, model=model), ""
+    except Exception as e:  # pragma: no cover
+        return None, f"Language model unavailable ({e}). Showing retrieved passages only."
+
+
+@st.cache_data(show_spinner=False)
+def corpus_summary() -> pd.DataFrame:
+    pages = P.load_kb()
+    return (pages.groupby(["document", "licence"]).agg(sections=("section", "count"), words=("words", "sum"),
+                                                      pages=("page", "max")).reset_index()
+            .sort_values("document"))
+
+
+def index_uploads(files, base: RAGPipeline) -> RAGPipeline | None:
+    records = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for f in files:
+            path = Path(tmp) / f.name
+            path.write_bytes(f.getvalue())
+            try:
+                records.extend(load_document(path, title=Path(f.name).stem))
+            except Exception as e:
+                st.warning(f"Could not read {f.name}: {e}")
+    if not records:
+        return None
+    pages = pd.DataFrame(records)
+    pages["section_key"] = pages.document + "|" + pages.page.astype(str)
+    chunks = P.make_chunks(base.config["chunk_size"], pages=pages)
+    return RAGPipeline.from_chunks(chunks, base)
+
+
+def validate(q: str) -> str | None:
+    if not q or not q.strip():
+        return "Please type a question."
+    if len(q) > MAX_CHARS:
+        return f"Please keep the question under {MAX_CHARS} characters."
+    if sum(ch.isalpha() for ch in q) < 3:
+        return "Please ask the question in words."
+    return None
+
+
+# ---------------------------------------------------------------- sidebar
+base = load_pipeline()
+llm, llm_note = load_llm()
+
+with st.sidebar:
+    st.header("Settings")
+    source = st.radio("Material", ["Course textbooks (built in)", "Upload my own documents"])
+    rag = base
+    if source.startswith("Upload"):
+        files = st.file_uploader("PDF, DOCX, PPTX, TXT or Markdown", accept_multiple_files=True,
+                                 type=[e.strip(".") for e in READERS])
+        if files:
+            key = tuple((f.name, f.size) for f in files)
+            if st.session_state.get("upload_key") != key:
+                with st.spinner("Reading and indexing your documents..."):
+                    st.session_state.upload_rag = index_uploads(files, base)
+                    st.session_state.upload_key = key
+            rag = st.session_state.get("upload_rag") or base
+            if rag is base:
+                st.error("No readable text found in the uploaded files.")
+            else:
+                st.success(f"Indexed {rag.chunks.document.nunique()} document(s), {len(rag.chunks)} chunks.")
+        else:
+            st.info("Upload files to search them instead of the built-in textbooks.")
+    methods = [m for m in METHODS if m in rag.retrievers]
+    method = st.selectbox("Retrieval method", methods, index=methods.index(rag.config["default_method"])
+                          if rag.config["default_method"] in methods else 0, format_func=METHODS.get)
+    top_k = st.select_slider("Passages given to the model (top-k)", [3, 5, 8], value=rag.config["top_k"]
+                             if rag.config["top_k"] in (3, 5, 8) else 5)
+    show_scores = st.checkbox("Show similarity scores", value=False)
+    st.caption(f"Similarity threshold for 'not found': {rag.config['thresholds'].get(method, 0):.3f}")
+    if llm is None:
+        st.warning(llm_note)
+    else:
+        st.caption(f"Answers by {llm.model} via Groq")
+    if st.button("Clear chat"):
+        st.session_state.history = []
+
+
+# ---------------------------------------------------------------- main
+st.title("📚 RAG Study Assistant")
+st.caption("Answers come only from the course material and cite document, section and page. "
+           "If the material does not cover a question, the assistant says so.")
+
+tab_ask, tab_topics, tab_about = st.tabs(["Ask", "Topics", "About the material"])
+
+with tab_ask:
+    st.session_state.setdefault("history", [])
+    for turn in st.session_state.history:
+        with st.chat_message("user"):
+            st.write(turn["q"])
+        with st.chat_message("assistant"):
+            st.markdown(turn["md"])
+            if turn["sources"]:
+                with st.expander("Retrieved passages"):
+                    for i, s in enumerate(turn["sources"], 1):
+                        score = f" (score {s['score']:.3f})" if show_scores else ""
+                        st.markdown(f"**[{i}] {P.cite_label(s)}**{score}")
+                        st.write(s["chunk_text"])
+
+    q = st.chat_input("Ask a question, e.g. 'Why does my model do well on training data but badly on new data?'")
+    if q:
+        err = validate(q)
+        if err:
+            st.warning(err)
+        else:
+            with st.spinner("Searching the material..."):
+                r = rag.answer(q, llm, method=method, k=top_k)
+            if r["not_found"]:
+                md = "**Not found in the material.** The course documents do not seem to cover this question."
+            elif r["answer"] is None:
+                md = ("_The language model is unavailable, so here are the most relevant passages._"
+                      if llm is not None else "_Retrieval-only mode: the most relevant passages are listed below._")
+            else:
+                cites = "\n".join(f"- [{i}] {P.cite_label(s)}" for i, s in enumerate(r["sources"], 1))
+                md = f"{r['answer']}\n\n**Sources**\n{cites}"
+            md += f"\n\n<sub>{METHODS[r['method']]} · retrieval {r['retrieval_s']:.2f}s · " \
+                  f"answer {r['generation_s']:.1f}s</sub>"
+            st.session_state.history.append({"q": q, "md": md, "sources": [] if r["not_found"] else r["sources"]})
+            st.rerun()
+
+with tab_topics:
+    tm_path = P.MODELS / "topic_map.parquet"
+    if tm_path.exists():
+        import plotly.express as px
+        tm = pd.read_parquet(tm_path)
+        tm["document"] = base.chunks.document.values[: len(tm)]
+        st.subheader("Topic clusters of the course material (K-means on sentence embeddings)")
+        fig = px.scatter(tm, x="x", y="y", color="topic", hover_data=["document"], opacity=0.7, height=600)
+        fig.update_layout(legend_title_text="Cluster (top terms)", xaxis_title="PCA 1", yaxis_title="PCA 2")
+        st.plotly_chart(fig, use_container_width=True)
+        st.dataframe(tm.groupby("topic").size().rename("chunks").sort_values(ascending=False))
+    else:
+        st.info("Topic map not built yet.")
+
+with tab_about:
+    st.subheader("Built-in course material")
+    st.write("Open-licensed machine-learning textbooks on the course topics, split into "
+             f"{len(base.chunks):,} chunks.")
+    st.dataframe(corpus_summary(), use_container_width=True, hide_index=True)
+    st.caption("Sources: scikit-learn User Guide (BSD-3), Python Data Science Handbook by Jake VanderPlas "
+               "(text CC BY-NC-ND 3.0), Dive into Deep Learning by Zhang, Lipton, Li and Smola (CC BY-SA 4.0). "
+               "Passages are shown for study purposes with attribution.")
+    st.caption("A study aid for revision. It is not for completing graded assessments.")

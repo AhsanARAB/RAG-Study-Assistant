@@ -1,0 +1,16 @@
+# Streamlit app (Streamlit Community Cloud, Python 3.11). CPU-only PyTorch keeps the install small.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+streamlit>=1.40
+pandas>=2.2
+numpy
+pyarrow
+scikit-learn>=1.5
+faiss-cpu
+sentence-transformers>=3.0
+joblib
+openai>=1.40
+plotly
+pymupdf
+python-docx
+python-pptx

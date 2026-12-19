@@ -1,0 +1,12 @@
+# Extra packages for the Colab notebooks (Colab already has torch, transformers, pandas, sklearn).
+sentence-transformers>=3.0
+faiss-cpu
+pyarrow
+rouge-score
+bert-score
+bitsandbytes
+accelerate
+openai>=1.40
+pymupdf
+python-docx
+python-pptx
