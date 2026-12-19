@@ -141,7 +141,10 @@ def summaries():
     if fs is not None:
         f = fs.iloc[0]
         parts.append(f"The judge ({f.judge}) found {f.faithfulness:.0%} of {int(f.answers_scored)} answers faithful to their passages, "
-                     f"with mean correctness {f.mean_correctness:.2f} out of 5.")
+                     f"with mean correctness {f.mean_correctness:.2f} out of 5."
+                     + (" The judge was the same model that wrote the answers, so these scores may be optimistic;"
+                        " a different judge model or a human check of a sample would make them more reliable."
+                        if "Groq" not in str(f.judge) else ""))
         rows.append(("Faithfulness of reviewed answers", "≥ 85%", f"{f.faithfulness:.0%}", f.faithfulness >= TARGETS["faithfulness"]))
     if nf is not None:
         rows.append(("'Not found' F1", "reported", f"{nf.iloc[0].f1:.3f}", None))
@@ -175,7 +178,7 @@ def summaries():
     if ans is not None:
         miss = ans[~ans.is_unanswerable & ans.predicted_not_found]
         wrong = ans[ans.is_unanswerable & ~ans.predicted_not_found]
-        ea.append(f"* {len(miss)} answerable test questions were wrongly answered 'not found', and {len(wrong)} unanswerable ones received an answer.")
+        ea.append(f"* {len(miss)} answerable test question(s) were wrongly answered 'not found', and {len(wrong)} unanswerable ones received an answer.")
         for r in pd.concat([miss, wrong]).head(4).itertuples():
             ea.append(f"    * {r.eval_id} ({r.style}): \"{r.question}\" (top similarity {r.top_score:.3f})")
     if fs is not None and (RES / "faithfulness_scored.csv").exists():
