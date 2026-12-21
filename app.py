@@ -15,7 +15,7 @@ import pandas as pd
 import streamlit as st
 
 from src import project as P
-from src.generate import NOT_FOUND, GroqClient
+from src.generate import NOT_FOUND, GroqClient, condense_question
 from src.loaders import READERS, load_document
 from src.pipeline import APP_FLOOR, METHODS, RAGPipeline
 
@@ -153,7 +153,9 @@ with tab_ask:
             st.warning(err)
         else:
             with st.spinner("Searching the material..."):
-                r = rag.answer(q, llm, method=method, k=top_k,
+                # a follow-up ("explain that more simply") is rewritten using the last turns
+                sq = condense_question(llm, st.session_state.history, q)
+                r = rag.answer(sq, llm, method=method, k=top_k,
                                threshold=APP_FLOOR.get(method) if llm is not None else None,
                                keyword_fallback=llm is not None)
             if r["not_found"]:
@@ -164,9 +166,12 @@ with tab_ask:
             else:
                 cites = "\n".join(f"- [{i}] {P.cite_label(s)}" for i, s in enumerate(r["sources"], 1))
                 md = f"{r['answer']}\n\n**Sources**\n{cites}"
+            if sq != q:
+                md += f"\n\n_Searched for: {sq}_"
             md += f"\n\n_{METHODS[r['method']]} · retrieval {r['retrieval_s']:.2f}s · " \
                   f"answer {r['generation_s']:.1f}s_"
-            st.session_state.history.append({"q": q, "md": md, "sources": [] if r["not_found"] else r["sources"]})
+            st.session_state.history.append({"q": q, "a": "" if r["not_found"] else (r["answer"] or ""), "md": md,
+                                             "sources": [] if r["not_found"] else r["sources"]})
             st.rerun()
 
 with tab_topics:

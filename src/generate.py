@@ -111,3 +111,30 @@ class LocalHFClient:
 
 def is_not_found(answer: str) -> bool:
     return NOT_FOUND in (answer or "")
+
+
+_REFERS = re.compile(r"\b(it|its|that|this|these|those|they|them|their|he|she|one|ones|above|previous|"
+                     r"more|again|same|also|example|examples|simpler|simply|elaborate|explain)\b", re.I)
+
+
+def needs_context(question: str) -> bool:
+    """A follow-up such as 'explain that more simply' or 'why?' needs the earlier turns."""
+    return bool(_REFERS.search(question)) or len(question.split()) <= 3
+
+
+def condense_question(llm, history: list[dict], question: str, turns: int = 2) -> str:
+    """Rewrite a follow-up into a standalone question using the last few turns of the chat,
+    so the retriever searches for the right topic. Returns the question unchanged on failure."""
+    if llm is None or not history or not needs_context(question):
+        return question
+    convo = "\n".join(f"Student: {t['q']}\nAssistant: {(t.get('a') or '')[:600]}" for t in history[-turns:])
+    system = ("Rewrite the student's last message as one standalone question that can be understood "
+              "without the conversation. Keep the student's meaning and wording; only replace references "
+              "such as 'it' or 'that' with what they refer to. If the message is already standalone, "
+              "return it unchanged. Output only the question.")
+    try:
+        out = llm.generate(system, f"{convo}\n\nStudent's last message: {question}", max_tokens=80,
+                           temperature=0.0).strip().strip('"').strip()
+    except Exception:
+        return question
+    return out if 0 < len(out) <= 300 and NOT_FOUND not in out else question
