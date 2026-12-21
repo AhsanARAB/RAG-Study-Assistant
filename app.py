@@ -249,6 +249,7 @@ with st.sidebar:
             if st.button(("▸ " if current else "💬 ") + title, key=f"conv_{c['id']}", use_container_width=True,
                          help=f"{c['turns']} question(s)"):
                 start_new_chat([from_saved(t) for t in acct.load(c["id"])], c["id"])
+                clear_uploads()  # attached files belong to the chat they were added in
                 st.rerun()
 
 # ---------------------------------------------------------------- top bar: pages, settings, account
