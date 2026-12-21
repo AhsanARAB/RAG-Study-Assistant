@@ -154,7 +154,8 @@ with tab_ask:
         else:
             with st.spinner("Searching the material..."):
                 r = rag.answer(q, llm, method=method, k=top_k,
-                               threshold=APP_FLOOR.get(method) if llm is not None else None)
+                               threshold=APP_FLOOR.get(method) if llm is not None else None,
+                               keyword_fallback=llm is not None)
             if r["not_found"]:
                 md = "**Not found in the material.** The course documents do not seem to cover this question."
             elif r["answer"] is None:
