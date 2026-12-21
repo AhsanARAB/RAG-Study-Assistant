@@ -96,7 +96,7 @@ python -m src.build_corpus --books dataset/books --out data
 
 **2. Experiments on Google Colab (Runtime > T4 GPU).** Add two secrets in Colab's key icon: `GH_TOKEN` (a GitHub fine-grained token with Contents read/write on this repository) and, for notebook 03 with the hosted model, `GROQ_API_KEY`. Open each notebook from GitHub in Colab and run all cells in order: 02 (≈20 min), 03 (≈40 min), 04 (≈10 min). Each notebook pushes its models, results and charts back to this repository.
 
-**3. App locally:** `pip install -r requirements.txt` then `streamlit run app.py`. Put `GROQ_API_KEY = "..."` in `.streamlit/secrets.toml` (never commit it). Without a key the app runs in retrieval-only mode.
+**3. App locally:** `pip install -r requirements.txt` then `streamlit run app.py`. Put `GROQ_API_KEY = "..."` in `.streamlit/secrets.toml` (never commit it). Without a key the app runs in retrieval-only mode. Optional saved chats: create a Supabase project, run `report/supabase_schema.sql` in its SQL Editor, and add `SUPABASE_URL = "..."` and `SUPABASE_KEY = "..."` (the publishable key) to the secrets.
 
 **4. Deploy:** [share.streamlit.io](https://share.streamlit.io) > Create app > this repository, branch `main`, file `app.py`, Advanced settings: Python 3.11 and the secret `GROQ_API_KEY`.
 
