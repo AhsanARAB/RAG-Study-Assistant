@@ -136,7 +136,7 @@ def render_answer(turn: dict, show_scores: bool):
 
 
 def render_turn(turn: dict, show_scores: bool):
-    with st.chat_message("user", avatar="🧑‍🎓"):
+    with st.chat_message("user", avatar="👤"):
         st.markdown(turn["q"])
     with st.chat_message("assistant", avatar="✨"):
         render_answer(turn, show_scores)
@@ -338,7 +338,7 @@ if page == "💬 Chat":
         if err:
             st.warning(err)
         else:
-            with st.chat_message("user", avatar="🧑‍🎓"):
+            with st.chat_message("user", avatar="👤"):
                 st.markdown(q)
             with st.chat_message("assistant", avatar="✨"):
                 with st.spinner("Searching the material…"):
@@ -371,9 +371,10 @@ if page == "💬 Chat":
                     acct.save_turn(st.session_state.conv_id, turn)
                     if first_turn:
                         st.session_state.convs = None  # a new chat: refresh the sidebar list
-                        st.rerun()
                 except Exception as e:
                     st.session_state.save_error = str(e)
+            if first_turn or files:  # refresh the sidebar list / show the attached-files bar
+                st.rerun()
 
 # ---------------------------------------------------------------- topics page (drawn only when open)
 elif page == "🗺️ Topics":
