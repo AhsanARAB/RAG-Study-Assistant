@@ -102,7 +102,7 @@ python -m src.build_corpus --books dataset/books --out data
 
 ## Ethics and limitations
 
-Only open-licensed textbooks and public benchmark data are used; no personal data is collected and questions are not stored. Passages are shown with attribution. English only. The language model can still make mistakes, so every answer shows its sources. The tool is a revision aid, not for completing graded assessments.
+Only open-licensed textbooks and public benchmark data are used; no personal data is collected unless a student creates an account, in which case only their email and their own chats are stored (row-level security: each user sees only their own rows). Passages are shown with attribution. English only. The language model can still make mistakes, so every answer shows its sources. The tool is a revision aid, not for completing graded assessments.
 
 ## References
 

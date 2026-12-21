@@ -17,6 +17,7 @@ import streamlit as st
 from src import project as P
 from src.generate import NOT_FOUND, GroqClient, condense_question
 from src.loaders import READERS, load_document
+from src.accounts import Accounts, new_conversation_id
 from src.pipeline import APP_FLOOR, METHODS, RAGPipeline
 
 st.set_page_config(page_title="RAG Study Assistant", page_icon="📚", layout="wide")
@@ -123,6 +124,73 @@ with st.sidebar:
         st.caption(f"Answers by {llm.model} via Groq")
     if st.button("Clear chat"):
         st.session_state.history = []
+        st.session_state.conv_id = new_conversation_id()
+
+# ---------------------------------------------------------------- accounts (optional)
+st.session_state.setdefault("history", [])
+st.session_state.setdefault("conv_id", new_conversation_id())
+acct = None
+if secret("SUPABASE_URL") and secret("SUPABASE_KEY"):
+    if "acct" not in st.session_state:  # one client per browser session, so users never share a login
+        try:
+            st.session_state.acct = Accounts(secret("SUPABASE_URL"), secret("SUPABASE_KEY"))
+        except Exception as e:  # pragma: no cover
+            st.session_state.acct = None
+            st.sidebar.warning(f"Accounts unavailable ({e}).")
+    acct = st.session_state.acct
+
+
+def start_new_chat(history=None, conv_id=None):
+    st.session_state.history = history or []
+    st.session_state.conv_id = conv_id or new_conversation_id()
+
+
+if acct is not None:
+    with st.sidebar:
+        st.divider()
+        st.subheader("Account")
+        if acct.user is None:
+            with st.form("login", clear_on_submit=False):
+                email = st.text_input("Email")
+                password = st.text_input("Password", type="password")
+                c1, c2 = st.columns(2)
+                do_login = c1.form_submit_button("Sign in")
+                do_signup = c2.form_submit_button("Create account")
+            if do_login or do_signup:
+                try:
+                    msg = acct.sign_up(email, password) if do_signup else acct.sign_in(email, password)
+                    if msg:
+                        st.info(msg)
+                    else:
+                        start_new_chat()
+                        st.rerun()
+                except Exception as e:
+                    st.error(str(e) or "Sign-in failed.")
+            st.caption("Sign in to save your chats and see them again on any computer. "
+                       "Without an account nothing is stored.")
+        else:
+            st.write(f"Signed in as **{acct.email}**")
+            c1, c2 = st.columns(2)
+            if c1.button("New chat"):
+                start_new_chat()
+                st.rerun()
+            if c2.button("Sign out"):
+                acct.sign_out()
+                start_new_chat()
+                st.rerun()
+            try:
+                convs = acct.conversations()
+            except Exception as e:
+                convs = []
+                st.warning(f"Could not load saved chats ({e}).")
+            if convs:
+                st.caption("Your saved chats")
+            for c in convs:
+                label = (c["title"][:45] + ("..." if len(c["title"]) > 45 else "")) + f" ({c['turns']})"
+                current = c["id"] == st.session_state.conv_id
+                if st.button(("▸ " if current else "") + label, key=f"conv_{c['id']}", use_container_width=True):
+                    start_new_chat(acct.load(c["id"]), c["id"])
+                    st.rerun()
 
 
 # ---------------------------------------------------------------- main
@@ -133,7 +201,8 @@ st.caption("Answers come only from the course material and cite document, sectio
 tab_ask, tab_topics, tab_about = st.tabs(["Ask", "Topics", "About the material"])
 
 with tab_ask:
-    st.session_state.setdefault("history", [])
+    if st.session_state.get("save_error"):
+        st.warning(f"This answer was not saved ({st.session_state.pop('save_error')}).")
     for turn in st.session_state.history:
         with st.chat_message("user"):
             st.write(turn["q"])
@@ -170,8 +239,14 @@ with tab_ask:
                 md += f"\n\n_Searched for: {sq}_"
             md += f"\n\n_{METHODS[r['method']]} · retrieval {r['retrieval_s']:.2f}s · " \
                   f"answer {r['generation_s']:.1f}s_"
-            st.session_state.history.append({"q": q, "a": "" if r["not_found"] else (r["answer"] or ""), "md": md,
-                                             "sources": [] if r["not_found"] else r["sources"]})
+            turn = {"q": q, "a": "" if r["not_found"] else (r["answer"] or ""), "md": md,
+                    "sources": [] if r["not_found"] else r["sources"]}
+            st.session_state.history.append(turn)
+            if acct is not None and acct.user is not None:
+                try:
+                    acct.save_turn(st.session_state.conv_id, turn)
+                except Exception as e:
+                    st.session_state.save_error = str(e)
             st.rerun()
 
 with tab_topics:

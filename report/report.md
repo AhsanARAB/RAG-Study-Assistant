@@ -287,6 +287,8 @@ The Streamlit app (`app.py`) loads the saved chunks, embeddings, TF-IDF vectoriz
 
 In the app the "not found" decision has two stages. Testing showed that short or misspelled questions such as "what is k mean" scored below the tuned threshold even though the material covers the topic, because the threshold was tuned on full-sentence questions. The app therefore uses a lower similarity floor (0.5 for dense and K-means search, 0.02 for TF-IDF): below it, unless the question shares rarer words with a passage (TF-IDF similarity of at least 0.1, which catches terms such as "elbow method" that the embeddings miss), the app replies "not found" at once; otherwise the language model answers or replies "not found" when the passages do not contain the answer. The evaluation in Section 10 uses the tuned thresholds. The chat also accepts follow-up questions: when a message refers back to the conversation (for example "explain that more simply"), the language model first rewrites it into a standalone question using the last two turns, and that question is used for search and shown under the answer.
 
+**Accounts and saved chats.** Students can optionally create an account (email and password) and sign in. Their questions and answers are then saved in a cloud PostgreSQL database (Supabase) and listed in the sidebar, so a past conversation can be opened again on any computer. Each saved row holds the question, the answer, its sources, a conversation id and a timestamp (`report/supabase_schema.sql`). Row-level security in the database means a signed-in user can only read, add and delete their own rows. Without signing in the app works as before and nothing is stored.
+
 ![The Ask screen with a cited answer](../images/app_ask.png){width=85%}
 
 ![Retrieved passages and method selection](../images/app_sources.png){width=85%}
@@ -295,7 +297,7 @@ Deployed application: https://rag-study-assistant-ail301.streamlit.app
 
 # 12. Ethical Considerations
 
-Only open-licensed textbooks and public benchmark data are used, and passages are shown with attribution to their source. No personal data is collected and questions are not stored. The model can still make mistakes, so every answer shows its sources so the student can check them, and the "not found" reply avoids guessing when the material does not cover a question. The tool is a revision aid and its instructions tell the model not to write solutions to graded assignments.
+Only open-licensed textbooks and public benchmark data are used, and passages are shown with attribution to their source. No personal data is collected unless a student chooses to create an account: then only their email address and their own chats are stored, and the database lets each user see only their own rows. The model can still make mistakes, so every answer shows its sources so the student can check them, and the "not found" reply avoids guessing when the material does not cover a question. The tool is a revision aid and its instructions tell the model not to write solutions to graded assignments.
 
 # 13. Conclusion, Limitations and Future Work
 
