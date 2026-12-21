@@ -6,6 +6,7 @@ Run locally:  streamlit run app.py
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import tempfile
 from pathlib import Path
@@ -24,7 +25,8 @@ MAX_CHARS = 500
 
 # ---------------------------------------------------------------- resources
 @st.cache_resource(show_spinner="Loading the course index...")
-def load_pipeline() -> RAGPipeline:
+def load_pipeline(code_version: str) -> RAGPipeline:
+    # code_version is part of the cache key, so a code update builds a fresh pipeline
     return RAGPipeline(P.MODELS, P.cite_label, P.DOMAIN_RULES)
 
 
@@ -84,7 +86,7 @@ def validate(q: str) -> str | None:
 
 
 # ---------------------------------------------------------------- sidebar
-base = load_pipeline()
+base = load_pipeline(hashlib.md5(Path(P.__file__).with_name("pipeline.py").read_bytes()).hexdigest())
 llm, llm_note = load_llm(secret("GROQ_API_KEY"))
 
 with st.sidebar:
