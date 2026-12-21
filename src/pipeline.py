@@ -20,6 +20,9 @@ METHODS = {"tfidf": "TF-IDF (keyword baseline)", "dense": "Dense K-NN (BGE + FAI
            "kmeans": "K-means topic-filtered"}
 
 
+UPLOAD_THRESHOLDS = {"dense": 0.5, "kmeans": 0.5, "tfidf": 0.02}
+
+
 class _Tfidf:
     """TF-IDF retriever rebuilt from the saved vectorizer (no refitting)."""
 
@@ -56,6 +59,10 @@ class RAGPipeline:
         from .retrieve import TfidfRetriever
         self = cls.__new__(cls)
         self.config = dict(base.config)
+        # The tuned "not found" thresholds were set on the textbook corpus; short slides and
+        # notes score lower against the same questions, so uploads use looser cut-offs and
+        # rely on the language model to say "not found" when the passages lack the answer.
+        self.config["thresholds"] = dict(UPLOAD_THRESHOLDS)
         self.chunks = chunks.reset_index(drop=True)
         self.encoder = base.encoder
         self.cite_label, self.domain_rules = base.cite_label, base.domain_rules
