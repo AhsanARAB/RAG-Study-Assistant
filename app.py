@@ -136,9 +136,9 @@ def render_answer(turn: dict, show_scores: bool):
 
 
 def render_turn(turn: dict, show_scores: bool):
-    with st.chat_message("user", avatar="👤"):
+    with st.chat_message("user"):
         st.markdown(turn["q"])
-    with st.chat_message("assistant", avatar="✨"):
+    with st.chat_message("assistant"):
         render_answer(turn, show_scores)
 
 
@@ -146,9 +146,9 @@ def render_turn(turn: dict, show_scores: bool):
 def topic_figure():
     import plotly.express as px
     tm = pd.read_parquet(P.MODELS / "topic_map.parquet")
-    fig = px.scatter(tm, x="x", y="y", color="topic", opacity=0.75, height=600, template="plotly_dark")
+    fig = px.scatter(tm, x="x", y="y", color="topic", opacity=0.75, height=600, template="plotly_dark", color_discrete_sequence=["#E5E5E5", "#A3A3A3", "#7DA2C9", "#C9A27D", "#8FB996", "#B48EAD", "#D08770", "#6B7280"])
     fig.update_layout(legend_title_text="Cluster (top terms)", xaxis_title="PCA 1", yaxis_title="PCA 2",
-                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(18,24,41,0.6)", font_family="Inter")
+                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font_family="Inter")
     return fig
 
 
@@ -169,7 +169,7 @@ if secret("SUPABASE_URL") and secret("SUPABASE_KEY"):
 # ---------------------------------------------------------------- login screen (before anything else)
 if acct is not None and acct.user is None:
     st.markdown(ui.HIDE_SIDEBAR, unsafe_allow_html=True)
-    st.markdown('<div class="login-wrap"><div class="login-logo">📚</div><h1>RAG Study Assistant</h1>'
+    st.markdown('<div class="login-wrap"><h1>Study Assistant</h1>'
                 '<p>Sign in to ask questions about your course material and keep your chat history.</p></div>',
                 unsafe_allow_html=True)
     tab_in, tab_up = st.tabs(["Sign in", "Create account"])
@@ -200,9 +200,8 @@ if acct is not None and acct.user is None:
                     st.rerun()
             except Exception as e:
                 st.error(str(e) or "Could not create the account.")
-    st.markdown('<div class="features"><span class="pill"><b>Cited</b> answers</span>'
-                '<span class="pill"><b>Upload</b> your notes</span><span class="pill"><b>Saved</b> chat history</span>'
-                '<span class="pill">Says <b>not found</b> instead of guessing</span></div>', unsafe_allow_html=True)
+    st.markdown('<div class="login-foot">AIL-301 Machine Learning Lab · answers cite the course textbooks</div>',
+                unsafe_allow_html=True)
     st.stop()
 
 # ---------------------------------------------------------------- shared resources
@@ -234,7 +233,7 @@ def clear_uploads():
 # ---------------------------------------------------------------- sidebar: new chat + history only
 with st.sidebar:
     st.markdown(ui.brand(), unsafe_allow_html=True)
-    if st.button("＋  New chat", type="primary", use_container_width=True):
+    if st.button("New chat", type="primary", use_container_width=True):
         start_new_chat()
         clear_uploads()
         st.rerun()
@@ -246,18 +245,20 @@ with st.sidebar:
         for c in convs:
             title = c["title"][:38] + ("…" if len(c["title"]) > 38 else "")
             current = c["id"] == st.session_state.conv_id
-            if st.button(("▸ " if current else "💬 ") + title, key=f"conv_{c['id']}", use_container_width=True,
-                         help=f"{c['turns']} question(s)"):
+            with st.container(key=f"{'current' if current else 'chat'}_{c['id']}"):
+                clicked = st.button(title, key=f"conv_{c['id']}", use_container_width=True,
+                                    help=f"{c['turns']} question(s)")
+            if clicked:
                 start_new_chat([from_saved(t) for t in acct.load(c["id"])], c["id"])
                 clear_uploads()  # attached files belong to the chat they were added in
                 st.rerun()
 
 # ---------------------------------------------------------------- top bar: pages, settings, account
-nav_col, set_col, acc_col = st.columns([6, 1.1, 1.4], vertical_alignment="center")
+nav_col, set_col, acc_col = st.columns([4.6, 1.3, 1.6], vertical_alignment="center")
 with nav_col:
-    page = st.segmented_control("Page", ["💬 Chat", "🗺️ Topics", "📚 Library"], default="💬 Chat",
-                                label_visibility="collapsed", key="page") or "💬 Chat"
-with set_col, st.popover("⚙️ Settings", use_container_width=True):
+    page = st.segmented_control("Page", ["Chat", "Topics", "Library"], default="Chat",
+                                label_visibility="collapsed", key="page") or "Chat"
+with set_col, st.popover("Settings", use_container_width=True):
     uploaded = st.session_state.get("upload_rag")
     rag_for_methods = uploaded or base
     methods = [m for m in METHODS if m in rag_for_methods.retrievers]
@@ -273,9 +274,9 @@ with set_col, st.popover("⚙️ Settings", use_container_width=True):
                "model also says 'not found' when the passages lack the answer.")
     st.caption(f"Answers by {llm.model} via Groq" if llm else llm_note)
 if acct is not None:
-    with acc_col, st.popover(f"👤 {acct.email.split('@')[0][:14]}", use_container_width=True):
+    with acc_col, st.popover(acct.email.split('@')[0][:16], use_container_width=True):
         st.markdown(ui.user_chip(acct.email), unsafe_allow_html=True)
-        if st.button("↩  Sign out", use_container_width=True):
+        if st.button("Sign out", use_container_width=True):
             acct.sign_out()
             st.session_state.convs = None
             start_new_chat()
@@ -285,12 +286,12 @@ if acct is not None:
 method, top_k, show_scores = st.session_state.method, st.session_state.top_k, st.session_state.show_scores
 
 # ---------------------------------------------------------------- chat page
-if page == "💬 Chat":
+if page == "Chat":
     rag = st.session_state.get("upload_rag") or base
     pending = st.session_state.pop("pending_q", None)
     if not st.session_state.history and not pending:
         st.markdown(ui.hero(len(base.chunks), llm.model if llm else "retrieval only"), unsafe_allow_html=True)
-        st.markdown('<div class="welcome-title">Try one of these, or attach your own notes with ＋</div>',
+        st.markdown('<div class="welcome-title">Try an example, or attach your own notes with the + button</div>',
                     unsafe_allow_html=True)
         cols = st.columns(2)
         for i, ex in enumerate(EXAMPLES):
@@ -311,7 +312,7 @@ if page == "💬 Chat":
             clear_uploads()
             st.rerun()
 
-    msg = st.chat_input("Ask anything about the course material…  (＋ to attach PDF, PPTX, DOCX, TXT)",
+    msg = st.chat_input("Ask a question, or press + to attach PDF, PPTX, DOCX or TXT notes",
                         accept_file="multiple", file_type=[e.strip(".") for e in READERS])
     q, files = pending, []
     if msg is not None:
@@ -339,9 +340,9 @@ if page == "💬 Chat":
         if err:
             st.warning(err)
         else:
-            with st.chat_message("user", avatar="👤"):
+            with st.chat_message("user"):
                 st.markdown(q)
-            with st.chat_message("assistant", avatar="✨"):
+            with st.chat_message("assistant"):
                 with st.spinner("Searching the material…"):
                     # a follow-up ("explain that more simply") is rewritten using the last turns
                     sq = condense_question(llm, st.session_state.history, q)
@@ -378,7 +379,7 @@ if page == "💬 Chat":
                 st.rerun()
 
 # ---------------------------------------------------------------- topics page (drawn only when open)
-elif page == "🗺️ Topics":
+elif page == "Topics":
     tm_path = P.MODELS / "topic_map.parquet"
     if tm_path.exists():
         st.markdown("### Topic map of the course material")

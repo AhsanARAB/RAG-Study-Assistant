@@ -5,110 +5,117 @@ import html
 
 CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
 
 :root {
-  --bg: #0B0F19; --panel: #121829; --panel-2: #182036; --line: #24304A;
-  --text: #E6E9F2; --muted: #93A0BA; --accent: #7C5CFF; --accent-2: #22D3EE; --ok: #34D399; --warn: #F59E0B;
+  --bg: #0A0A0A; --side: #0F0F0F; --panel: #141414; --panel-2: #1C1C1C; --line: #262626; --line-2: #333333;
+  --text: #EDEDED; --muted: #8A8A8A; --faint: #5C5C5C; --warn: #D4A24C;
 }
-html, body, [class*="css"], .stMarkdown, .stTextInput, .stButton, .stChatInput { font-family: 'Inter', sans-serif; }
-.stApp {
-  background:
-    radial-gradient(900px 500px at 85% -10%, rgba(124,92,255,0.18), transparent 60%),
-    radial-gradient(700px 420px at -10% 10%, rgba(34,211,238,0.10), transparent 60%),
-    var(--bg);
-}
+html, body, [class*="css"], .stMarkdown, .stTextInput, .stButton, .stChatInput, h1, h2, h3 {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.stApp { background: var(--bg); }
 header[data-testid="stHeader"] { background: transparent; }
 #MainMenu, footer { visibility: hidden; }
-.block-container { padding-top: 2.2rem; max-width: 1080px; }
-h1, h2, h3 { font-family: 'Space Grotesk', sans-serif; letter-spacing: -0.01em; }
+.block-container { padding-top: 2rem; max-width: 820px; }
+h1, h2, h3 { letter-spacing: -0.02em; font-weight: 600; }
+p, li { line-height: 1.65; }
 
-/* sidebar */
-section[data-testid="stSidebar"] { background: linear-gradient(180deg, #0F1424 0%, #0B0F19 100%); border-right: 1px solid var(--line); }
+/* buttons: plain, hairline borders, white primary */
+.stButton button, [data-testid="stPopover"] button, div[data-testid="stFormSubmitButton"] button {
+  background: transparent; border: 1px solid var(--line); color: var(--text); border-radius: 10px;
+  box-shadow: none; font-weight: 500; }
+.stButton button:hover, [data-testid="stPopover"] button:hover { background: var(--panel-2); border-color: var(--line-2); color: var(--text); }
+.stButton button[kind="primary"], div[data-testid="stFormSubmitButton"] button {
+  background: #EDEDED; color: #0A0A0A; border: 1px solid #EDEDED; font-weight: 600; }
+.stButton button[kind="primary"]:hover, div[data-testid="stFormSubmitButton"] button:hover {
+  background: #FFFFFF; color: #0A0A0A; border-color: #FFFFFF; }
+
+/* sidebar: new chat + a plain list of chats */
+section[data-testid="stSidebar"] { background: var(--side); border-right: 1px solid var(--line); }
 section[data-testid="stSidebar"] .stButton button { width: 100%; justify-content: flex-start !important; text-align: left !important;
-  background: transparent; border: 1px solid transparent; color: var(--text); border-radius: 10px; padding: 0.45rem 0.7rem; }
-section[data-testid="stSidebar"] .stButton button div, section[data-testid="stSidebar"] .stButton button p { justify-content: flex-start !important; text-align: left !important; width: 100%; }
-section[data-testid="stSidebar"] .stButton button:hover { background: var(--panel-2); border-color: var(--line); }
-section[data-testid="stSidebar"] .stButton button[kind="primary"] { background: linear-gradient(135deg, var(--accent), #5B8CFF);
-  border: none; justify-content: center; font-weight: 600; }
-.brand { display: flex; align-items: center; gap: 10px; margin: 0.2rem 0 1.1rem; }
-.brand .logo { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 18px;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
-.brand .name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.08rem; line-height: 1.1; }
-.brand .sub { color: var(--muted); font-size: 0.74rem; }
-.user-chip { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line);
-  border-radius: 12px; background: var(--panel); margin-bottom: 0.6rem; }
-.user-chip .av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700;
-  background: linear-gradient(135deg, #F472B6, var(--accent)); color: white; font-size: 0.85rem; }
-.user-chip .em { font-size: 0.82rem; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.user-chip .st { font-size: 0.7rem; color: var(--ok); }
-.side-label { color: var(--muted); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; margin: 1rem 0 0.35rem; }
+  border: 1px solid transparent; padding: 0.4rem 0.65rem; font-weight: 400; color: #CFCFCF; font-size: 0.9rem; }
+section[data-testid="stSidebar"] .stButton button div, section[data-testid="stSidebar"] .stButton button p {
+  justify-content: flex-start !important; text-align: left !important; width: 100%; }
+section[data-testid="stSidebar"] .stButton button:hover { background: var(--panel-2); border-color: transparent; }
+section[data-testid="stSidebar"] .stButton button[kind="primary"] { background: transparent; color: var(--text);
+  border: 1px solid var(--line); font-weight: 500; }
+section[data-testid="stSidebar"] .stButton button[kind="primary"]:hover { background: var(--panel-2); }
+[class*="st-key-current"] .stButton button { background: var(--panel-2) !important; color: var(--text) !important; }
+.brand { margin: 0.1rem 0 1.1rem 0.2rem; }
+.brand .name { font-weight: 600; font-size: 1rem; color: var(--text); letter-spacing: -0.01em; }
+.brand .sub { color: var(--muted); font-size: 0.75rem; margin-top: 2px; }
+.side-label { color: var(--faint); font-size: 0.75rem; font-weight: 500; margin: 1.2rem 0 0.3rem 0.65rem; }
+.user-chip { padding: 2px 2px 10px; margin-bottom: 0.4rem; border-bottom: 1px solid var(--line); }
+.user-chip .em { font-size: 0.85rem; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-chip .st { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
 
-/* hero */
-.hero { padding: 1.6rem 1.8rem; border: 1px solid var(--line); border-radius: 20px; margin-bottom: 1.2rem;
-  background: linear-gradient(135deg, rgba(124,92,255,0.16), rgba(34,211,238,0.06)); }
-.hero h1 { font-size: 2.3rem; margin: 0 0 0.3rem; background: linear-gradient(90deg, #FFFFFF, #B9A8FF 60%, #67E8F9);
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-.hero p { color: var(--muted); margin: 0 0 0.9rem; font-size: 1rem; }
-.pill { display: inline-block; padding: 4px 11px; margin: 0 6px 6px 0; border-radius: 999px; font-size: 0.76rem;
-  border: 1px solid var(--line); background: rgba(18,24,41,0.7); color: var(--text); }
-.pill b { color: var(--accent-2); font-weight: 600; }
+/* page switcher */
+[data-testid="stButtonGroup"] button { background: transparent; border: none; color: var(--muted); box-shadow: none; }
+[data-testid="stButtonGroup"] button[kind*="Active"], [data-testid="stButtonGroup"] button[aria-checked="true"] {
+  background: var(--panel-2); color: var(--text); }
 
-/* tabs */
-.stTabs [data-baseweb="tab-list"] { gap: 6px; border-bottom: 1px solid var(--line); }
-.stTabs [data-baseweb="tab"] { padding: 8px 14px; border-radius: 10px 10px 0 0; }
+/* welcome */
+.hero { text-align: center; margin: 9vh 0 1.6rem; }
+.hero h1 { font-size: 2rem; margin: 0 0 0.5rem; color: var(--text); }
+.hero p { color: var(--muted); margin: 0 auto; font-size: 0.95rem; max-width: 520px; }
+.welcome-title { color: var(--faint); font-size: 0.8rem; margin: 1.4rem 0 0.5rem; text-align: center; }
+[class*="st-key-example"] .stButton button { height: 100%; min-height: 64px; white-space: normal;
+  border-radius: 12px; border: 1px solid var(--line); background: transparent; color: #CFCFCF; padding: 0.7rem 0.9rem;
+  justify-content: flex-start !important; }
+[class*="st-key-example"] .stButton button div, [class*="st-key-example"] .stButton button p {
+  text-align: left !important; width: 100%; font-size: 0.88rem; }
+[class*="st-key-example"] .stButton button:hover { background: var(--panel); border-color: var(--line-2); }
 
-/* chat */
-[data-testid="stChatMessage"] { background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
-  padding: 0.9rem 1rem; margin-bottom: 0.7rem; }
-[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) { background: var(--panel-2); }
-[data-testid="stChatInput"] { border-radius: 14px; }
-[data-testid="stChatInput"] textarea { font-size: 0.98rem; }
+/* chat: user on the right in a grey bubble, assistant as plain text, no avatars */
+[data-testid="stChatMessage"] { background: transparent; border: none; padding: 0.2rem 0; margin-bottom: 0.6rem; gap: 0; }
+[data-testid="stChatMessageAvatarUser"], [data-testid="stChatMessageAvatarAssistant"],
+[data-testid="stChatMessage"] > img, [data-testid="stChatMessage"] [data-testid*="Avatar"] { display: none !important; }
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) { justify-content: flex-end !important; }
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] {
+  flex: 0 1 auto !important; width: auto !important; max-width: 78%; margin-left: auto !important; margin-right: 0 !important;
+  background: var(--panel-2); border-radius: 18px; padding: 0.55rem 1rem; }
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] p,
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stMarkdownContainer"] { margin: 0 !important; }
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] > div {
+  flex: none !important; }
+[data-testid="stBottom"] > div, [data-testid="stBottomBlockContainer"] { background: var(--bg); }
+[data-testid="stBottomBlockContainer"] { max-width: 820px !important; margin: 0 auto !important; }
+[data-testid="stChatInput"] { border-radius: 22px; background: var(--panel); border: 1px solid var(--line); }
+[data-testid="stChatInput"]:focus-within, [data-testid="stChatInput"] > div { border-color: var(--line-2) !important; }
+[data-testid="stChatInput"] textarea { font-size: 0.95rem; }
 
-/* sources */
-.src-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin: 0.6rem 0 0.2rem; }
-.src { border: 1px solid var(--line); background: rgba(11,15,25,0.6); border-radius: 12px; padding: 9px 11px; }
-.src .n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; font-size: 0.72rem;
-  font-weight: 700; background: var(--accent); color: white; margin-right: 6px; }
-.src .doc { font-size: 0.8rem; font-weight: 600; color: var(--text); }
-.src .sec { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
-.src .chip { display: inline-block; font-size: 0.68rem; padding: 1px 7px; border-radius: 999px; margin-top: 6px;
-  border: 1px solid var(--line); color: var(--accent-2); margin-right: 4px; }
-.meta { color: var(--muted); font-size: 0.75rem; margin-top: 0.4rem; }
-.nf { border: 1px solid rgba(245,158,11,0.35); background: rgba(245,158,11,0.08); border-radius: 12px; padding: 10px 12px; }
-.nf b { color: var(--warn); }
+/* sources: small numbered rows */
+.src-grid { display: flex; flex-wrap: wrap; gap: 6px; margin: 0.7rem 0 0.1rem; }
+.src { border: 1px solid var(--line); border-radius: 8px; padding: 4px 9px; font-size: 0.78rem; color: #BDBDBD;
+  max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.src .n { color: var(--muted); margin-right: 5px; font-variant-numeric: tabular-nums; }
+.src .doc { color: #D6D6D6; }
+.src .sec, .src .chip { color: var(--muted); }
+.meta { color: var(--faint); font-size: 0.75rem; margin-top: 0.45rem; }
+.nf { border-left: 2px solid var(--warn); padding: 2px 0 2px 12px; color: #CFCFCF; }
+.nf b { color: var(--text); font-weight: 600; }
+[data-testid="stExpander"] details { border: 1px solid var(--line); border-radius: 10px; background: transparent; }
+[data-testid="stExpander"] summary { font-size: 0.82rem; color: var(--muted); }
 
-/* example cards on the welcome screen */
-.welcome-title { font-family: 'Space Grotesk', sans-serif; font-size: 1.05rem; margin: 0.4rem 0 0.6rem; color: var(--muted); }
-[class*="st-key-example"] .stButton button { height: 100%; min-height: 84px;
-  text-align: left; white-space: normal; border-radius: 14px; border: 1px solid var(--line);
-  background: var(--panel); color: var(--text); padding: 0.8rem 0.9rem; }
-[class*="st-key-example"] .stButton button { justify-content: flex-start; }
-[class*="st-key-example"] .stButton button div, [class*="st-key-example"] .stButton button p { text-align: left !important; width: 100%; font-size: 0.92rem; }
-[class*="st-key-example"] .stButton button:hover { border-color: var(--accent); background: var(--panel-2); }
+.attach { border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; font-size: 0.83rem; color: var(--muted); }
+.attach b { color: var(--text); font-weight: 500; }
 
-.attach { border: 1px dashed var(--accent); background: rgba(124,92,255,0.08); border-radius: 12px;
-  padding: 8px 12px; font-size: 0.85rem; color: var(--text); }
-.attach b { color: var(--accent-2); font-weight: 600; }
 /* login */
-.login-wrap { text-align: center; margin-top: 4vh; }
-.login-logo { width: 64px; height: 64px; border-radius: 18px; margin: 0 auto 0.8rem; display: grid; place-items: center;
-  font-size: 32px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 10px 40px rgba(124,92,255,0.35); }
-.login-wrap h1 { font-size: 2.2rem; margin: 0; background: linear-gradient(90deg, #FFFFFF, #B9A8FF 60%, #67E8F9);
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-.login-wrap p { color: var(--muted); margin: 0.4rem 0 1.4rem; }
-div[data-testid="stForm"] { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 1.2rem 1.2rem 0.6rem; }
-.stButton button[kind="primary"], div[data-testid="stFormSubmitButton"] > button {
-  background: linear-gradient(135deg, var(--accent), #5B8CFF); border: none; color: white; font-weight: 600; border-radius: 10px; }
-.features { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 1.2rem; }
-.features .pill { font-size: 0.74rem; }
+.login-wrap { text-align: center; margin-top: 10vh; }
+.login-wrap h1 { font-size: 1.7rem; margin: 0; color: var(--text); }
+.login-wrap p { color: var(--muted); margin: 0.5rem 0 1.6rem; font-size: 0.92rem; }
+div[data-testid="stForm"] { background: transparent; border: 1px solid var(--line); border-radius: 14px; padding: 1.2rem 1.2rem 0.6rem; }
+.stTabs [data-baseweb="tab-list"] { gap: 4px; border-bottom: 1px solid var(--line); }
+.stTabs [data-baseweb="tab-highlight"] { background: var(--text); }
+.stTextInput input { background: var(--panel); border-color: var(--line); }
+.login-foot { text-align: center; color: var(--faint); font-size: 0.78rem; margin-top: 1rem; }
 </style>
 """
 
 HIDE_SIDEBAR = """
 <style>
 section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"] { display: none; }
-.block-container { max-width: 560px; }
+.block-container { max-width: 420px; }
 </style>
 """
 
@@ -118,40 +125,35 @@ def esc(x) -> str:
 
 
 def brand() -> str:
-    return ('<div class="brand"><div class="logo">📚</div><div><div class="name">RAG Study Assistant</div>'
-            '<div class="sub">AIL-301 · Machine Learning Lab</div></div></div>')
+    return ('<div class="brand"><div class="name">Study Assistant</div>'
+            '<div class="sub">AIL-301 Machine Learning Lab</div></div>')
 
 
 def user_chip(email: str) -> str:
-    initial = esc((email or "?")[0].upper())
-    return (f'<div class="user-chip"><div class="av">{initial}</div><div style="min-width:0">'
-            f'<div class="em">{esc(email)}</div><div class="st">● Signed in · chats are saved</div></div></div>')
+    return (f'<div class="user-chip"><div class="em">{esc(email)}</div>'
+            '<div class="st">Your chats are saved to this account</div></div>')
 
 
 def hero(n_chunks: int, model: str) -> str:
-    return ('<div class="hero"><h1>Ask your course material</h1>'
-            '<p>Answers come only from the course material, with the document, section and page of every source. '
-            'If the material does not cover a question, the assistant says so.</p>'
-            f'<span class="pill"><b>{n_chunks:,}</b> passages indexed</span>'
-            '<span class="pill"><b>3</b> retrieval methods</span>'
-            '<span class="pill"><b>Cited</b> answers</span>'
-            f'<span class="pill">Model <b>{esc(model)}</b></span></div>')
+    return ('<div class="hero"><h1>What would you like to revise?</h1>'
+            f'<p>Answers come from {n_chunks:,} passages of the course textbooks, with the book, section and page '
+            'of every source. If the material does not cover a question, the assistant says so.</p></div>')
 
 
 def source_cards(sources: list[dict], cite_label, show_scores: bool) -> str:
-    cards = []
+    rows = []
     for i, s in enumerate(sources, 1):
-        chips = f'<span class="chip">p. {esc(s.get("page"))}</span>'
-        if show_scores and s.get("score") is not None:
-            chips += f'<span class="chip">score {float(s["score"]):.2f}</span>'
-        cards.append(f'<div class="src"><span class="n">{i}</span><span class="doc">{esc(s.get("document"))}</span>'
-                     f'<div class="sec">{esc(s.get("section") or "")}</div>{chips}</div>')
-    return '<div class="src-grid">' + "".join(cards) + "</div>"
+        extra = f' · score {float(s["score"]):.2f}' if show_scores and s.get("score") is not None else ""
+        sec = f' · {esc(s.get("section"))}' if s.get("section") else ""
+        rows.append(f'<div class="src" title="{esc(s.get("document"))}{sec}"><span class="n">{i}</span>'
+                    f'<span class="doc">{esc(s.get("document"))}</span><span class="sec">{sec}</span>'
+                    f'<span class="chip"> · p. {esc(s.get("page"))}{extra}</span></div>')
+    return '<div class="src-grid">' + "".join(rows) + "</div>"
 
 
 def not_found() -> str:
     return ('<div class="nf"><b>Not found in the material.</b> The course documents do not seem to cover this '
-            'question. Try rephrasing it, or upload the notes that cover it.</div>')
+            'question. Try rephrasing it, or attach the notes that cover it.</div>')
 
 
 def meta(text: str) -> str:
@@ -160,4 +162,4 @@ def meta(text: str) -> str:
 
 def attach_bar(names: list[str]) -> str:
     files = ", ".join(esc(n) for n in names)
-    return (f'<div class="attach">📎 Searching your attached file(s): <b>{files}</b></div>')
+    return f'<div class="attach">Searching your attached files: <b>{files}</b></div>'
