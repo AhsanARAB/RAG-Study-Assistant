@@ -25,11 +25,11 @@ h1, h2, h3 { font-family: 'Space Grotesk', sans-serif; letter-spacing: -0.01em; 
 
 /* sidebar */
 section[data-testid="stSidebar"] { background: linear-gradient(180deg, #0F1424 0%, #0B0F19 100%); border-right: 1px solid var(--line); }
-section[data-testid="stSidebar"] .stButton > button { width: 100%; justify-content: flex-start; text-align: left;
+section[data-testid="stSidebar"] .stButton button { width: 100%; justify-content: flex-start !important; text-align: left !important;
   background: transparent; border: 1px solid transparent; color: var(--text); border-radius: 10px; padding: 0.45rem 0.7rem; }
-section[data-testid="stSidebar"] .stButton > button div, section[data-testid="stSidebar"] .stButton > button p { justify-content: flex-start !important; text-align: left !important; width: 100%; }
-section[data-testid="stSidebar"] .stButton > button:hover { background: var(--panel-2); border-color: var(--line); }
-section[data-testid="stSidebar"] .stButton > button[kind="primary"] { background: linear-gradient(135deg, var(--accent), #5B8CFF);
+section[data-testid="stSidebar"] .stButton button div, section[data-testid="stSidebar"] .stButton button p { justify-content: flex-start !important; text-align: left !important; width: 100%; }
+section[data-testid="stSidebar"] .stButton button:hover { background: var(--panel-2); border-color: var(--line); }
+section[data-testid="stSidebar"] .stButton button[kind="primary"] { background: linear-gradient(135deg, var(--accent), #5B8CFF);
   border: none; justify-content: center; font-weight: 600; }
 .brand { display: flex; align-items: center; gap: 10px; margin: 0.2rem 0 1.1rem; }
 .brand .logo { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 18px;
@@ -80,12 +80,12 @@ section[data-testid="stSidebar"] .stButton > button[kind="primary"] { background
 
 /* example cards on the welcome screen */
 .welcome-title { font-family: 'Space Grotesk', sans-serif; font-size: 1.05rem; margin: 0.4rem 0 0.6rem; color: var(--muted); }
-[class*="st-key-example"] .stButton > button { height: 100%; min-height: 84px;
+[class*="st-key-example"] .stButton button { height: 100%; min-height: 84px;
   text-align: left; white-space: normal; border-radius: 14px; border: 1px solid var(--line);
   background: var(--panel); color: var(--text); padding: 0.8rem 0.9rem; }
-[class*="st-key-example"] .stButton > button { justify-content: flex-start; }
-[class*="st-key-example"] .stButton > button div, [class*="st-key-example"] .stButton > button p { text-align: left !important; width: 100%; font-size: 0.92rem; }
-[class*="st-key-example"] .stButton > button:hover { border-color: var(--accent); background: var(--panel-2); }
+[class*="st-key-example"] .stButton button { justify-content: flex-start; }
+[class*="st-key-example"] .stButton button div, [class*="st-key-example"] .stButton button p { text-align: left !important; width: 100%; font-size: 0.92rem; }
+[class*="st-key-example"] .stButton button:hover { border-color: var(--accent); background: var(--panel-2); }
 
 .attach { border: 1px dashed var(--accent); background: rgba(124,92,255,0.08); border-radius: 12px;
   padding: 8px 12px; font-size: 0.85rem; color: var(--text); }
@@ -98,7 +98,7 @@ section[data-testid="stSidebar"] .stButton > button[kind="primary"] { background
   -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
 .login-wrap p { color: var(--muted); margin: 0.4rem 0 1.4rem; }
 div[data-testid="stForm"] { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 1.2rem 1.2rem 0.6rem; }
-.stButton > button[kind="primary"], div[data-testid="stFormSubmitButton"] > button {
+.stButton button[kind="primary"], div[data-testid="stFormSubmitButton"] > button {
   background: linear-gradient(135deg, var(--accent), #5B8CFF); border: none; color: white; font-weight: 600; border-radius: 10px; }
 .features { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 1.2rem; }
 .features .pill { font-size: 0.74rem; }
