@@ -20,7 +20,11 @@ METHODS = {"tfidf": "TF-IDF (keyword baseline)", "dense": "Dense K-NN (BGE + FAI
            "kmeans": "K-means topic-filtered"}
 
 
-UPLOAD_THRESHOLDS = {"dense": 0.5, "kmeans": 0.5, "tfidf": 0.02}
+# Lower similarity floor used by the app. The tuned thresholds in config.json were chosen on
+# full-sentence evaluation questions; short or misspelled questions ("what is k mean") score
+# below them although the material covers the topic. Above this floor the language model
+# decides, and it replies "not found" when the passages do not contain the answer.
+APP_FLOOR = {"dense": 0.5, "kmeans": 0.5, "tfidf": 0.02}
 
 
 class _Tfidf:
@@ -59,10 +63,6 @@ class RAGPipeline:
         from .retrieve import TfidfRetriever
         self = cls.__new__(cls)
         self.config = dict(base.config)
-        # The tuned "not found" thresholds were set on the textbook corpus; short slides and
-        # notes score lower against the same questions, so uploads use looser cut-offs and
-        # rely on the language model to say "not found" when the passages lack the answer.
-        self.config["thresholds"] = dict(UPLOAD_THRESHOLDS)
         self.chunks = chunks.reset_index(drop=True)
         self.encoder = base.encoder
         self.cite_label, self.domain_rules = base.cite_label, base.domain_rules
@@ -91,14 +91,16 @@ class RAGPipeline:
             out.append(row)
         return out
 
-    def answer(self, question: str, llm=None, method: str = None, k: int = None) -> dict:
+    def answer(self, question: str, llm=None, method: str = None, k: int = None,
+               threshold: float | None = None) -> dict:
         method = method if method in self.retrievers else self.config["default_method"]
         if method not in self.retrievers:
             method = "dense"
         t0 = time.perf_counter()
         hits = self.retrieve(question, method, k)
         t_ret = time.perf_counter() - t0
-        threshold = self.config["thresholds"].get(method, 0.0)
+        if threshold is None:
+            threshold = self.config["thresholds"].get(method, 0.0)
         top = hits[0]["score"] if hits else 0.0
         result = {"question": question, "method": method, "sources": hits, "top_score": top,
                   "threshold": threshold, "retrieval_s": t_ret, "generation_s": 0.0, "llm_error": None}

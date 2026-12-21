@@ -16,7 +16,7 @@ import streamlit as st
 from src import project as P
 from src.generate import NOT_FOUND, GroqClient
 from src.loaders import READERS, load_document
-from src.pipeline import METHODS, RAGPipeline
+from src.pipeline import APP_FLOOR, METHODS, RAGPipeline
 
 st.set_page_config(page_title="RAG Study Assistant", page_icon="📚", layout="wide")
 MAX_CHARS = 500
@@ -113,7 +113,8 @@ with st.sidebar:
     top_k = st.select_slider("Passages given to the model (top-k)", [3, 5, 8], value=rag.config["top_k"]
                              if rag.config["top_k"] in (3, 5, 8) else 5)
     show_scores = st.checkbox("Show similarity scores", value=False)
-    st.caption(f"Similarity threshold for 'not found': {rag.config['thresholds'].get(method, 0):.3f}")
+    st.caption(f"'Not found' below similarity {APP_FLOOR.get(method, 0):.2f}; above it the model "
+               "also says 'not found' when the passages lack the answer.")
     if llm is None:
         st.warning(llm_note)
     else:
@@ -150,7 +151,8 @@ with tab_ask:
             st.warning(err)
         else:
             with st.spinner("Searching the material..."):
-                r = rag.answer(q, llm, method=method, k=top_k)
+                r = rag.answer(q, llm, method=method, k=top_k,
+                               threshold=APP_FLOOR.get(method) if llm is not None else None)
             if r["not_found"]:
                 md = "**Not found in the material.** The course documents do not seem to cover this question."
             elif r["answer"] is None:

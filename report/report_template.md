@@ -178,6 +178,8 @@ Heavy steps (embeddings and the LLM) ran on Google Colab with a T4 GPU, because 
 
 The Streamlit app (`app.py`) loads the saved chunks, embeddings, TF-IDF vectorizer and K-means model once and caches them. A student types a question in a chat box and receives a short answer with numbered citations; each answer lists its sources (document, section and page) and has an expandable view of the retrieved passages with their similarity scores. A sidebar switches the retrieval method (TF-IDF, dense K-NN or K-means filtered) and top-k, which is used to demonstrate the comparison. Students can also upload their own PDF, PPTX, DOCX or TXT files, which are cleaned, chunked and indexed in memory for that session. Live answers come from a hosted open model through Groq's free API, because the free hosting has no GPU; if no API key is set, the app shows the retrieved passages only.
 
+In the app the "not found" decision has two stages. Testing showed that short or misspelled questions such as "what is k mean" scored below the tuned threshold even though the material covers the topic, because the threshold was tuned on full-sentence questions. The app therefore uses a lower similarity floor (0.5 for dense and K-means search, 0.02 for TF-IDF): below it the app replies "not found" at once, and above it the language model answers or replies "not found" when the passages do not contain the answer. The evaluation in Section 10 uses the tuned thresholds.
+
 {{fig:app_ask|The Ask screen with a cited answer}}
 
 {{fig:app_sources|Retrieved passages and method selection}}
