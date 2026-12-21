@@ -113,29 +113,43 @@ def from_saved(turn: dict) -> dict:
     return turn
 
 
+def render_answer(turn: dict, show_scores: bool):
+    if turn.get("nf"):
+        st.markdown(ui.not_found(), unsafe_allow_html=True)
+    elif turn.get("a"):
+        st.markdown(turn["a"])
+        if turn["sources"]:
+            st.markdown(ui.source_cards(turn["sources"], P.cite_label, show_scores), unsafe_allow_html=True)
+    else:
+        st.markdown((turn["md"] or "").split("\n\n")[0])
+    line = turn.get("meta", "")
+    if turn.get("searched"):
+        line = f"Searched for: {turn['searched']}" + (f" · {line}" if line else "")
+    if line:
+        st.markdown(ui.meta(line), unsafe_allow_html=True)
+    if turn["sources"] and not turn.get("nf"):
+        with st.expander("Show retrieved passages"):
+            for i, s in enumerate(turn["sources"], 1):
+                score = f" · score {s['score']:.3f}" if show_scores and s.get("score") is not None else ""
+                st.markdown(f"**[{i}] {P.cite_label(s)}**{score}")
+                st.caption(s.get("chunk_text", ""))
+
+
 def render_turn(turn: dict, show_scores: bool):
     with st.chat_message("user", avatar="🧑‍🎓"):
         st.markdown(turn["q"])
     with st.chat_message("assistant", avatar="✨"):
-        if turn.get("nf"):
-            st.markdown(ui.not_found(), unsafe_allow_html=True)
-        elif turn.get("a"):
-            st.markdown(turn["a"])
-            if turn["sources"]:
-                st.markdown(ui.source_cards(turn["sources"], P.cite_label, show_scores), unsafe_allow_html=True)
-        else:
-            st.markdown(turn["md"])
-        line = turn.get("meta", "")
-        if turn.get("searched"):
-            line = f"Searched for: {turn['searched']}" + (f" · {line}" if line else "")
-        if line:
-            st.markdown(ui.meta(line), unsafe_allow_html=True)
-        if turn["sources"] and not turn.get("nf"):
-            with st.expander("Show retrieved passages"):
-                for i, s in enumerate(turn["sources"], 1):
-                    score = f" · score {s['score']:.3f}" if show_scores and s.get("score") is not None else ""
-                    st.markdown(f"**[{i}] {P.cite_label(s)}**{score}")
-                    st.caption(s.get("chunk_text", ""))
+        render_answer(turn, show_scores)
+
+
+@st.cache_resource(show_spinner=False)
+def topic_figure():
+    import plotly.express as px
+    tm = pd.read_parquet(P.MODELS / "topic_map.parquet")
+    fig = px.scatter(tm, x="x", y="y", color="topic", opacity=0.75, height=600, template="plotly_dark")
+    fig.update_layout(legend_title_text="Cluster (top terms)", xaxis_title="PCA 1", yaxis_title="PCA 2",
+                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(18,24,41,0.6)", font_family="Inter")
+    return fig
 
 
 # ---------------------------------------------------------------- state and accounts
@@ -191,83 +205,92 @@ if acct is not None and acct.user is None:
                 '<span class="pill">Says <b>not found</b> instead of guessing</span></div>', unsafe_allow_html=True)
     st.stop()
 
-# ---------------------------------------------------------------- sidebar
+# ---------------------------------------------------------------- shared resources
 base = load_pipeline(hashlib.md5(Path(P.__file__).with_name("pipeline.py").read_bytes()).hexdigest())
 llm, llm_note = load_llm(secret("GROQ_API_KEY"))
+st.session_state.setdefault("method", base.config["default_method"])  # search settings kept per session
+st.session_state.setdefault("top_k", base.config["top_k"] if base.config["top_k"] in (3, 5, 8) else 5)
+st.session_state.setdefault("show_scores", False)
 
+
+def saved_chats() -> list[dict]:
+    """The sidebar list, fetched once and refreshed only when it changes (fewer database calls)."""
+    if acct is None:
+        return []
+    if st.session_state.get("convs") is None:
+        try:
+            st.session_state.convs = acct.conversations()
+        except Exception as e:
+            st.session_state.convs = []
+            st.sidebar.warning(f"Could not load saved chats ({e}).")
+    return st.session_state.convs
+
+
+def clear_uploads():
+    for k in ("upload_rag", "upload_names"):
+        st.session_state.pop(k, None)
+
+
+# ---------------------------------------------------------------- sidebar: new chat + history only
 with st.sidebar:
     st.markdown(ui.brand(), unsafe_allow_html=True)
-    if acct is not None:
-        st.markdown(ui.user_chip(acct.email), unsafe_allow_html=True)
     if st.button("＋  New chat", type="primary", use_container_width=True):
         start_new_chat()
+        clear_uploads()
         st.rerun()
-
     if acct is not None:
-        try:
-            convs = acct.conversations()
-        except Exception as e:
-            convs = []
-            st.warning(f"Could not load saved chats ({e}).")
         st.markdown('<div class="side-label">Your chats</div>', unsafe_allow_html=True)
+        convs = saved_chats()
         if not convs:
             st.caption("No saved chats yet. Ask a question to start one.")
         for c in convs:
             title = c["title"][:38] + ("…" if len(c["title"]) > 38 else "")
             current = c["id"] == st.session_state.conv_id
-            if st.button(("💬 " if not current else "▸ ") + title, key=f"conv_{c['id']}", use_container_width=True,
+            if st.button(("▸ " if current else "💬 ") + title, key=f"conv_{c['id']}", use_container_width=True,
                          help=f"{c['turns']} question(s)"):
                 start_new_chat([from_saved(t) for t in acct.load(c["id"])], c["id"])
                 st.rerun()
 
-    st.markdown('<div class="side-label">Settings</div>', unsafe_allow_html=True)
-    with st.expander("⚙️  Material and search", expanded=False):
-        source = st.radio("Material", ["Course textbooks (built in)", "Upload my own documents"])
-        rag = base
-        if source.startswith("Upload"):
-            files = st.file_uploader("PDF, DOCX, PPTX, TXT or Markdown", accept_multiple_files=True,
-                                     type=[e.strip(".") for e in READERS])
-            if files:
-                key = tuple((f.name, f.size) for f in files)
-                if st.session_state.get("upload_key") != key:
-                    with st.spinner("Reading and indexing your documents..."):
-                        st.session_state.upload_rag = index_uploads(files, base)
-                        st.session_state.upload_key = key
-                rag = st.session_state.get("upload_rag") or base
-                if rag is base:
-                    st.error("No readable text found in the uploaded files.")
-                else:
-                    st.success(f"Indexed {rag.chunks.document.nunique()} document(s), {len(rag.chunks)} chunks.")
-            else:
-                st.info("Upload files to search them instead of the built-in textbooks.")
-        methods = [m for m in METHODS if m in rag.retrievers]
-        method = st.selectbox("Retrieval method", methods, index=methods.index(rag.config["default_method"])
-                              if rag.config["default_method"] in methods else 0, format_func=METHODS.get)
-        top_k = st.select_slider("Passages given to the model (top-k)", [3, 5, 8], value=rag.config["top_k"]
-                                 if rag.config["top_k"] in (3, 5, 8) else 5)
-        show_scores = st.toggle("Show similarity scores", value=False)
-        st.caption(f"'Not found' below similarity {APP_FLOOR.get(method, 0):.2f}; above it the model "
-                   "also says 'not found' when the passages lack the answer.")
-    if source.startswith("Upload") and rag is not base:
-        st.caption(f"📄 Searching your {rag.chunks.document.nunique()} uploaded document(s)")
-    if llm is None:
-        st.warning(llm_note)
-    if acct is not None:
-        st.markdown('<div class="side-label">Account</div>', unsafe_allow_html=True)
+# ---------------------------------------------------------------- top bar: pages, settings, account
+nav_col, set_col, acc_col = st.columns([6, 1.1, 1.4], vertical_alignment="center")
+with nav_col:
+    page = st.segmented_control("Page", ["💬 Chat", "🗺️ Topics", "📚 Library"], default="💬 Chat",
+                                label_visibility="collapsed", key="page") or "💬 Chat"
+with set_col, st.popover("⚙️ Settings", use_container_width=True):
+    uploaded = st.session_state.get("upload_rag")
+    rag_for_methods = uploaded or base
+    methods = [m for m in METHODS if m in rag_for_methods.retrievers]
+    if st.session_state.method not in methods:
+        st.session_state.method = methods[0]
+    # plain widgets with the saved choice as their starting value (keeps the choice when the options change)
+    st.session_state.method = st.selectbox("Retrieval method", methods, format_func=METHODS.get,
+                                           index=methods.index(st.session_state.method))
+    st.session_state.top_k = st.select_slider("Passages given to the model (top-k)", [3, 5, 8],
+                                              value=st.session_state.top_k)
+    st.session_state.show_scores = st.toggle("Show similarity scores", value=st.session_state.show_scores)
+    st.caption(f"'Not found' below similarity {APP_FLOOR.get(st.session_state.method, 0):.2f}; above it the "
+               "model also says 'not found' when the passages lack the answer.")
+    st.caption(f"Answers by {llm.model} via Groq" if llm else llm_note)
+if acct is not None:
+    with acc_col, st.popover(f"👤 {acct.email.split('@')[0][:14]}", use_container_width=True):
+        st.markdown(ui.user_chip(acct.email), unsafe_allow_html=True)
         if st.button("↩  Sign out", use_container_width=True):
             acct.sign_out()
+            st.session_state.convs = None
             start_new_chat()
+            clear_uploads()
             st.rerun()
 
+method, top_k, show_scores = st.session_state.method, st.session_state.top_k, st.session_state.show_scores
 
-# ---------------------------------------------------------------- main
-tab_ask, tab_topics, tab_about = st.tabs(["💬  Ask", "🗺️  Topics", "📚  Library"])
-
-with tab_ask:
+# ---------------------------------------------------------------- chat page
+if page == "💬 Chat":
+    rag = st.session_state.get("upload_rag") or base
     pending = st.session_state.pop("pending_q", None)
     if not st.session_state.history and not pending:
         st.markdown(ui.hero(len(base.chunks), llm.model if llm else "retrieval only"), unsafe_allow_html=True)
-        st.markdown('<div class="welcome-title">Try one of these</div>', unsafe_allow_html=True)
+        st.markdown('<div class="welcome-title">Try one of these, or attach your own notes with ＋</div>',
+                    unsafe_allow_html=True)
         cols = st.columns(2)
         for i, ex in enumerate(EXAMPLES):
             with cols[i % 2], st.container(key=f"example{i}"):
@@ -279,7 +302,37 @@ with tab_ask:
     for turn in st.session_state.history:
         render_turn(turn, show_scores)
 
-    q = st.chat_input("Ask anything about the course material…") or pending
+    # which material is searched: a small bar above the chat box
+    if st.session_state.get("upload_names"):
+        b1, b2 = st.columns([5, 1.3], vertical_alignment="center")
+        b1.markdown(ui.attach_bar(st.session_state.upload_names), unsafe_allow_html=True)
+        if b2.button("Use textbooks", use_container_width=True):
+            clear_uploads()
+            st.rerun()
+
+    msg = st.chat_input("Ask anything about the course material…  (＋ to attach PDF, PPTX, DOCX, TXT)",
+                        accept_file="multiple", file_type=[e.strip(".") for e in READERS])
+    q, files = pending, []
+    if msg is not None:
+        q = (msg.text or "").strip() if hasattr(msg, "text") else str(msg)
+        files = list(getattr(msg, "files", []) or [])
+
+    if files:
+        with st.spinner(f"Reading and indexing {len(files)} file(s)…"):
+            fresh = index_uploads(files, base)
+            prev = st.session_state.get("upload_rag")
+            if fresh is not None and prev is not None:  # add to the files already attached in this chat
+                fresh = RAGPipeline.from_chunks(pd.concat([prev.chunks, fresh.chunks], ignore_index=True), base)
+        if fresh is None:
+            st.error("No readable text found in the attached files.")
+        else:
+            st.session_state.upload_rag = rag = fresh
+            st.session_state.upload_names = sorted(set((st.session_state.get("upload_names") or [])
+                                                       + [f.name for f in files]))
+            if not q:
+                st.toast(f"Attached {len(files)} file(s). Ask a question about them.", icon="📎")
+                st.rerun()
+
     if q:
         err = validate(q)
         if err:
@@ -294,50 +347,47 @@ with tab_ask:
                     r = rag.answer(sq, llm, method=method, k=top_k,
                                    threshold=APP_FLOOR.get(method) if llm is not None else None,
                                    keyword_fallback=llm is not None)
-            if r["not_found"]:
-                md = "**Not found in the material.** The course documents do not seem to cover this question."
-            elif r["answer"] is None:
-                md = ("_The language model is unavailable, so here are the most relevant passages._"
-                      if llm is not None else "_Retrieval-only mode: the most relevant passages are listed below._")
-            else:
-                cites = "\n".join(f"- [{i}] {P.cite_label(s)}" for i, s in enumerate(r["sources"], 1))
-                md = f"{r['answer']}\n\n**Sources**\n{cites}"
-            meta = (f"{METHODS[r['method']]} · retrieval {r['retrieval_s']:.2f}s · "
-                    f"answer {r['generation_s']:.1f}s")
-            if sq != q:
-                md += f"\n\n_Searched for: {sq}_"
-            md += f"\n\n_{meta}_"
-            turn = {"q": q, "a": "" if r["not_found"] else (r["answer"] or ""), "md": md,
-                    "sources": [] if r["not_found"] else r["sources"], "nf": r["not_found"], "meta": meta,
-                    "searched": sq if sq != q else ""}
+                if r["not_found"]:
+                    md = "**Not found in the material.** The course documents do not seem to cover this question."
+                elif r["answer"] is None:
+                    md = ("_The language model is unavailable, so here are the most relevant passages._"
+                          if llm is not None else "_Retrieval-only mode: the most relevant passages are listed below._")
+                else:
+                    cites = "\n".join(f"- [{i}] {P.cite_label(s)}" for i, s in enumerate(r["sources"], 1))
+                    md = f"{r['answer']}\n\n**Sources**\n{cites}"
+                meta = (f"{METHODS[r['method']]} · retrieval {r['retrieval_s']:.2f}s · "
+                        f"answer {r['generation_s']:.1f}s")
+                if sq != q:
+                    md += f"\n\n_Searched for: {sq}_"
+                md += f"\n\n_{meta}_"
+                turn = {"q": q, "a": "" if r["not_found"] else (r["answer"] or ""), "md": md,
+                        "sources": [] if r["not_found"] else r["sources"], "nf": r["not_found"], "meta": meta,
+                        "searched": sq if sq != q else ""}
+                render_answer(turn, show_scores)  # shown in place: no full redraw needed
+            first_turn = not st.session_state.history
             st.session_state.history.append(turn)
             if acct is not None and acct.user is not None:
                 try:
                     acct.save_turn(st.session_state.conv_id, turn)
+                    if first_turn:
+                        st.session_state.convs = None  # a new chat: refresh the sidebar list
+                        st.rerun()
                 except Exception as e:
                     st.session_state.save_error = str(e)
-            st.rerun()
 
-with tab_topics:
+# ---------------------------------------------------------------- topics page (drawn only when open)
+elif page == "🗺️ Topics":
     tm_path = P.MODELS / "topic_map.parquet"
     if tm_path.exists():
-        import plotly.express as px
-        tm = pd.read_parquet(tm_path)
-        tm["document"] = base.chunks.document.values[: len(tm)]
         st.markdown("### Topic map of the course material")
         st.caption("Each dot is a passage, placed by its meaning (sentence embeddings reduced with PCA) and "
                    "coloured by its K-means topic cluster.")
-        fig = px.scatter(tm, x="x", y="y", color="topic", hover_data=["document"], opacity=0.75, height=600,
-                         template="plotly_dark")
-        fig.update_layout(legend_title_text="Cluster (top terms)", xaxis_title="PCA 1", yaxis_title="PCA 2",
-                          paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(18,24,41,0.6)",
-                          font_family="Inter")
-        st.plotly_chart(fig, width="stretch")
-        st.dataframe(tm.groupby("topic").size().rename("chunks").sort_values(ascending=False))
+        st.plotly_chart(topic_figure(), width="stretch")
     else:
         st.info("Topic map not built yet.")
 
-with tab_about:
+# ---------------------------------------------------------------- library page
+else:
     st.markdown("### Built-in course material")
     s = corpus_summary()
     c1, c2, c3 = st.columns(3)

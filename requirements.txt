@@ -1,7 +1,7 @@
 # Streamlit app (Streamlit Community Cloud, Python 3.11). CPU-only PyTorch keeps the install small.
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch
-streamlit>=1.40
+streamlit>=1.45
 pandas>=2.2
 numpy
 pyarrow

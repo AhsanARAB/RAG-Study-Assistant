@@ -83,9 +83,12 @@ section[data-testid="stSidebar"] .stButton > button[kind="primary"] { background
   text-align: left; white-space: normal; border-radius: 14px; border: 1px solid var(--line);
   background: var(--panel); color: var(--text); padding: 0.8rem 0.9rem; }
 [class*="st-key-example"] .stButton > button { justify-content: flex-start; }
-[class*="st-key-example"] .stButton > button p { text-align: left; font-size: 0.92rem; }
+[class*="st-key-example"] .stButton > button div, [class*="st-key-example"] .stButton > button p { text-align: left !important; width: 100%; font-size: 0.92rem; }
 [class*="st-key-example"] .stButton > button:hover { border-color: var(--accent); background: var(--panel-2); }
 
+.attach { border: 1px dashed var(--accent); background: rgba(124,92,255,0.08); border-radius: 12px;
+  padding: 8px 12px; font-size: 0.85rem; color: var(--text); }
+.attach b { color: var(--accent-2); font-weight: 600; }
 /* login */
 .login-wrap { text-align: center; margin-top: 4vh; }
 .login-logo { width: 64px; height: 64px; border-radius: 18px; margin: 0 auto 0.8rem; display: grid; place-items: center;
@@ -152,3 +155,8 @@ def not_found() -> str:
 
 def meta(text: str) -> str:
     return f'<div class="meta">{esc(text)}</div>'
+
+
+def attach_bar(names: list[str]) -> str:
+    files = ", ".join(esc(n) for n in names)
+    return (f'<div class="attach">📎 Searching your attached file(s): <b>{files}</b></div>')
