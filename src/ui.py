@@ -27,7 +27,7 @@ h1, h2, h3 { font-family: 'Space Grotesk', sans-serif; letter-spacing: -0.01em; 
 section[data-testid="stSidebar"] { background: linear-gradient(180deg, #0F1424 0%, #0B0F19 100%); border-right: 1px solid var(--line); }
 section[data-testid="stSidebar"] .stButton > button { width: 100%; justify-content: flex-start; text-align: left;
   background: transparent; border: 1px solid transparent; color: var(--text); border-radius: 10px; padding: 0.45rem 0.7rem; }
-section[data-testid="stSidebar"] .stButton > button div, section[data-testid="stSidebar"] .stButton > button p { justify-content: flex-start; text-align: left; width: 100%; }
+section[data-testid="stSidebar"] .stButton > button div, section[data-testid="stSidebar"] .stButton > button p { justify-content: flex-start !important; text-align: left !important; width: 100%; }
 section[data-testid="stSidebar"] .stButton > button:hover { background: var(--panel-2); border-color: var(--line); }
 section[data-testid="stSidebar"] .stButton > button[kind="primary"] { background: linear-gradient(135deg, var(--accent), #5B8CFF);
   border: none; justify-content: center; font-weight: 600; }
