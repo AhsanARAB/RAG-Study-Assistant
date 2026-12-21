@@ -109,6 +109,10 @@ div[data-testid="stForm"] { background: transparent; border: 1px solid var(--lin
 .stTabs [data-baseweb="tab-highlight"] { background: var(--text); }
 .stTextInput input { background: var(--panel); border-color: var(--line); }
 .login-foot { text-align: center; color: var(--faint); font-size: 0.78rem; margin-top: 1rem; }
+[class*="st-key-example"] .stButton button * { justify-content: flex-start !important; text-align: left !important; }
+section[data-testid="stSidebar"] .stButton button * { justify-content: flex-start !important; min-width: 0; overflow: hidden; }
+section[data-testid="stSidebar"] [class*="st-key-chat"] .stButton button p, section[data-testid="stSidebar"] [class*="st-key-current"] .stButton button p {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 """
 

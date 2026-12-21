@@ -243,7 +243,7 @@ with st.sidebar:
         if not convs:
             st.caption("No saved chats yet. Ask a question to start one.")
         for c in convs:
-            title = c["title"][:38] + ("…" if len(c["title"]) > 38 else "")
+            title = c["title"]
             current = c["id"] == st.session_state.conv_id
             with st.container(key=f"{'current' if current else 'chat'}_{c['id']}"):
                 clicked = st.button(title, key=f"conv_{c['id']}", use_container_width=True,
