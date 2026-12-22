@@ -67,6 +67,8 @@ def table(name):
         return pending(f"{caption[0].lower() + caption[1:]}, from {nb}")
     if name == "grid_search_dev":
         df = df.sort_values("recall@5", ascending=False).head(10)
+    if name == "test_not_found_final":
+        df = df.drop(columns="threshold")  # placeholder cut-off on a yes/no decision, not a similarity threshold
     if name == "response_time":
         df = df.rename(columns={df.columns[0]: "statistic"})
     return md_table(df, caption=caption)
@@ -185,7 +187,7 @@ def summaries():
         sc = pd.read_csv(RES / "faithfulness_scored.csv")
         bad = sc[sc.faithful == 0]
         ea.append(f"* {len(bad)} of {len(sc)} judged answers contained a claim not supported by the passages.")
-    s["error_analysis"] = ("\n".join(ea) + "\n\n*Group to add: why these errors happen and two worked examples.*") if ea else pending("error analysis, after notebooks 02 and 03")
+    s["error_analysis"] = ("\n".join(ea)) if ea else pending("error analysis, after notebooks 02 and 03")
 
     s["abstract_results"] = ("" if best is None else
         f"The best retriever, {METHOD[best.method]}, reached Recall@5 {best['recall@5']:.3f} and MRR {best.mrr:.3f} on the held-out questions"

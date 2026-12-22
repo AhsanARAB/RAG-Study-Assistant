@@ -205,9 +205,9 @@ On the 26 answerable test questions, Dense K-NN (FAISS) had the highest Recall@5
 
 **Table: Final 'not found' decisions (threshold and model)**
 
-| threshold | precision | recall | f1 | accuracy |
-|---|---|---|---|---|
-| 0.500 | 0.800 | 1.000 | 0.889 | 0.967 |
+| precision | recall | f1 | accuracy |
+|---|---|---|---|
+| 0.800 | 1.000 | 0.889 | 0.967 |
 
 
 ![Final "not found" decisions (threshold and model together)](../images/15_not_found_final.png){width=85%}
@@ -279,7 +279,19 @@ On SQuAD 2.0, which the system was never tuned on, TF-IDF + cosine reached Recal
     * Q053 (paraphrase): "How can I force a boosting model to always predict a higher loan approval chance for a higher credit score?" (top similarity 0.678)
 * 3 of 50 judged answers contained a claim not supported by the passages.
 
-*Group to add: why these errors happen and two worked examples.*
+**Why retrieval misses happen.** Dense K-NN missed the labelled section in its top 5 for 6 of the 26 answerable test questions: 4 of the 11 paraphrased ones and 2 of the 15 in the book's wording. Three likely causes stand out.
+
+* **Everyday wording.** Paraphrased questions avoid the book's key terms, so the embedding matches the general topic (clustering, boosting) rather than the exact section.
+* **One labelled section per question.** The three textbooks overlap. For "What is gradient descent?" (Q095) the label is an introductory section of Dive into Deep Learning ch. 1, but the system returned the full Gradient Descent section of ch. 12; for multinomial naive Bayes (Q045) it returned the section of that name from the other book. Both count as misses although the judge scored both answers 5 out of 5, so Recall@5 understates how often the passages were useful.
+* **Long chunks.** A 500-word chunk covers several ideas, so one specific sentence probably has only a small effect on the chunk's embedding.
+
+Four of the six misses still gave answers the judge scored as faithful, with correctness 4 or 5. The other two are the worked examples below.
+
+**Worked example 1: a wrong refusal (Q053).** The question was "How can I force a boosting model to always predict a higher loan approval chance for a higher credit score?" The answer is in the section Monotonic Constraints (scikit-learn guide, Ensemble Methods, p. 5), which uses the same credit score example. Dense search instead returned passages such as learning curves, model selection and the general usage of ensembles. The best similarity, 0.678, was just under the 0.686 threshold, so the system replied "not found". Lowering the threshold alone would not fix this, because the right passage was not in the top 5. TF-IDF ranks the correct section first for this question, because rare words such as "credit" and "loan" appear in both. This supports combining both methods in a hybrid search.
+
+**Worked example 2: a wrong answer (Q052).** The question was "Which clustering method can find clusters of any shape by looking at dense regions, unlike k-means?" The correct answer is DBSCAN (scikit-learn guide, Clustering, p. 12). Because the question names k-means, all five retrieved passages came from the Python Data Science Handbook's clustering chapters, mostly on k-means. The similarity was high (0.784), so the threshold passed, and the model answered "Gaussian mixture models", citing a passage that does not say this. The threshold measures whether a passage is on the same topic, not whether it contains the answer, and here the model did not use its own "not found" option. TF-IDF ranks the correct section only 20th, so hybrid search alone may not fix this case; a re-ranker over a longer candidate list is the better option.
+
+**Unsupported claims.** Q052 is one of the three answers the judge marked as unfaithful. In Q030 (why deep learning progressed quickly) the model added a general statement, that deep networks "outperformed traditional statistical methods", which the passages do not state in that form. The third, Q116 (comparing CNNs, RNNs and self-attention), looks like a judge error: the complexity and path-length figures in the answer match the cited passages. The 94% faithfulness score therefore contains some judge noise, which is another reason to add a human check.
 
 # 11. Application Development
 
