@@ -301,6 +301,8 @@ In the app the "not found" decision has two stages. Testing showed that short or
 
 Deployed application: https://rag-study-assistant-ail301.streamlit.app
 
+Source code: https://github.com/AhsanARAB/RAG-Study-Assistant
+
 # 12. Ethical Considerations
 
 Only open-licensed textbooks and public benchmark data are used, and passages are shown with attribution to their source. The only personal data stored is each student's email address and their own chats, and the database lets each user see only their own rows. The model can still make mistakes, so every answer shows its sources so the student can check them, and the "not found" reply avoids guessing when the material does not cover a question. The tool is a revision aid and its instructions tell the model not to write solutions to graded assignments.
